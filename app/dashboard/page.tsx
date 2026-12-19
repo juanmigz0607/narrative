@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const { user, profile } = await getCurrentProfile();
+  const isGuest = Boolean(user.is_anonymous);
   const supabase = await createClient();
 
   const [
@@ -51,7 +52,7 @@ export default async function DashboardPage() {
     (typeof user.user_metadata?.full_name === "string"
       ? user.user_metadata.full_name.trim()
       : "") ||
-    "Student";
+    (isGuest ? "Guest" : "Student");
 
   const profileIncomplete =
     !profile ||
@@ -63,6 +64,7 @@ export default async function DashboardPage() {
     <AppShell
       studentName={studentName}
       studentEmail={user.email ?? ""}
+      isGuest={isGuest}
     >
       <div className="space-y-8">
         {/* Welcome Section */}
@@ -84,6 +86,20 @@ export default async function DashboardPage() {
             <CreateReportTrigger />
           </div>
         </section>
+
+        {isGuest && (
+          <Alert variant="warning">
+            You are using AutoNarrate as a guest. Your reports are saved to this
+            browser only.{" "}
+            <Link
+              href="/settings"
+              className="font-medium underline underline-offset-2"
+            >
+              Save your account
+            </Link>{" "}
+            to keep them.
+          </Alert>
+        )}
 
         {profileIncomplete && (
           <Alert variant="info">

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser, getRegistrationStatus } from "@/lib/supabase/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LoginForm } from "@/components/auth/login-form";
+import { GuestButton } from "@/components/auth/guest-button";
 import { Alert } from "@/components/ui/alert";
 import {
   Card,
@@ -66,12 +67,25 @@ export default async function LoginPage({
           </Alert>
         )}
 
+        {configured && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Try it free</CardTitle>
+              <CardDescription>
+                Signing in is optional. Start right away without an account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <GuestButton />
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Student Sign In</CardTitle>
             <CardDescription>
-              Sign in with your provisioned student credentials to access your
-              OJT dashboard.
+              Already saved your account? Sign in with your email and password.
             </CardDescription>
           </CardHeader>
           <CardContent>

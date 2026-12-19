@@ -8,6 +8,7 @@ import { getInitials } from "@/lib/utils/format";
 interface AppShellProps {
   studentName: string;
   studentEmail: string;
+  isGuest?: boolean;
   children: ReactNode;
 }
 
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
 export function AppShell({
   studentName,
   studentEmail,
+  isGuest = false,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -29,8 +31,17 @@ export function AppShell({
 
   const initials = getInitials(studentName, studentEmail);
   const displayName = studentName.trim() || "Student";
+  const accountLabel = isGuest ? "Guest session" : studentEmail;
 
   async function handleLogout() {
+    if (
+      isGuest &&
+      !window.confirm(
+        "You are signed in as a guest. Signing out will permanently lose access to your reports unless you save your account first. Sign out anyway?"
+      )
+    ) {
+      return;
+    }
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -118,7 +129,7 @@ export function AppShell({
                 {displayName}
               </p>
               <p className="truncate text-[11px] text-slate-500">
-                {studentEmail}
+                {accountLabel}
               </p>
             </div>
           </div>
@@ -206,7 +217,7 @@ export function AppShell({
                     {displayName}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {studentEmail}
+                    {accountLabel}
                   </p>
                 </div>
                 <Link

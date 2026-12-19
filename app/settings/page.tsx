@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCurrentProfile } from "@/lib/supabase/auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { AccountCard } from "@/components/settings/account-card";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +12,20 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const { user, profile } = await getCurrentProfile();
+  const isGuest = Boolean(user.is_anonymous);
 
   const studentName =
     profile?.full_name?.trim() ||
     (typeof user.user_metadata?.full_name === "string"
       ? user.user_metadata.full_name.trim()
       : "") ||
-    "Student";
+    (isGuest ? "Guest" : "Student");
 
   return (
     <AppShell
       studentName={studentName}
       studentEmail={user.email ?? ""}
+      isGuest={isGuest}
     >
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
@@ -37,6 +40,12 @@ export default async function SettingsPage() {
             changes are validated and saved securely to your Supabase profile.
           </p>
         </div>
+
+        <AccountCard
+          isGuest={isGuest}
+          email={user.email ?? null}
+          pendingEmail={user.new_email ?? null}
+        />
 
         <ProfileForm initialProfile={profile} />
       </div>

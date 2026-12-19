@@ -41,7 +41,24 @@ Run the version-controlled SQL migrations in order against your Supabase Postgre
 4. Once registered, set `ALLOW_INITIAL_REGISTRATION=false` in `.env.local` and restart the server.
 5. In the Supabase Dashboard under **Authentication → Providers → Email**, disable **Allow new users to sign up** to enforce single-student lockdown at the Auth provider layer as well.
 
-## 4. Verification Commands
+## 4. Optional Login (Guest Mode)
+
+Login is optional. On `/login`, **Continue as guest** starts a Supabase anonymous session, so the app can be used right away for free.
+
+- Guests are real (anonymous) Supabase users. RLS and storage ownership rules apply to them exactly as they do to signed-in students.
+- Guest data is tied to the browser session. Signing out or clearing browser data loses access, and the app warns before a guest signs out.
+- To keep their data, a guest opens **Profile Settings → Save your guest account**, enters an email, confirms it, then sets a password.
+
+Required Supabase Dashboard settings (**Authentication → Sign In / Providers**):
+
+1. Enable **Allow anonymous sign-ins**.
+2. Enable **Allow manual linking** (required to convert a guest into a permanent account).
+3. Recommended for production: enable CAPTCHA protection and review the anonymous sign-in rate limit (**Authentication → Rate Limits**) to limit abuse.
+4. Add `http://localhost:3000/api/auth/callback` (and your production URL) under **Authentication → URL Configuration → Redirect URLs**.
+
+Apply `supabase/migrations/0004_guest_mode.sql` after the first three migrations.
+
+## 5. Verification Commands
 
 ```powershell
 npm run typecheck
