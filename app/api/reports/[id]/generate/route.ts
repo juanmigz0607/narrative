@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { PRIVATE_STORAGE_BUCKETS } from "@/lib/supabase/storage";
 import {
-  PRIVATE_STORAGE_BUCKETS,
-  createPrivateSignedUrl,
-} from "@/lib/supabase/storage";
-import {
-  AIProviderNotConfiguredError,
+  AIProviderError,
   getNarrativeProvider,
   getVisionProvider,
 } from "@/lib/ai/registry";
@@ -49,27 +46,22 @@ export async function POST(
     // Default analyzePhotos = false
   }
 
-  const [{ data: report }, { data: profile }, { data: images }] =
-    await Promise.all([
-      supabase
-        .from("daily_reports")
-        .select("*")
-        .eq("id", reportId)
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("report_images")
-        .select("*")
-        .eq("report_id", reportId)
-        .eq("user_id", user.id)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-    ]);
+  // Note: Do not fetch or forward student profile PII to external AI providers.
+  const [{ data: report }, { data: images }] = await Promise.all([
+    supabase
+      .from("daily_reports")
+      .select("*")
+      .eq("id", reportId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("report_images")
+      .select("*")
+      .eq("report_id", reportId)
+      .eq("user_id", user.id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
 
   if (!report) {
     return NextResponse.json({ error: "Report not found." }, { status: 404 });
@@ -103,26 +95,24 @@ export async function POST(
   try {
     if (analyzePhotos && reportImages.length > 0) {
       const visionProvider = getVisionProvider();
-      const signedInputs = await Promise.all(
+
+      // Download image bytes server-side from private storage rather than exposing URLs
+      const downloadedInputs = await Promise.all(
         reportImages.map(async (img) => {
-          const { signedUrl } = await createPrivateSignedUrl(
-            supabase,
-            PRIVATE_STORAGE_BUCKETS.REPORT_IMAGES,
-            img.storage_path,
-            300
-          );
-          return signedUrl
-            ? {
-                imageId: img.id,
-                signedUrl,
-                mimeType: img.mime_type,
-                studentCaption: img.caption,
-              }
-            : null;
+          const { data: blob } = await supabase.storage
+            .from(PRIVATE_STORAGE_BUCKETS.REPORT_IMAGES)
+            .download(img.storage_path);
+          if (!blob) return null;
+          return {
+            imageId: img.id,
+            bytes: new Uint8Array(await blob.arrayBuffer()),
+            mimeType: img.mime_type,
+            studentCaption: img.caption,
+          };
         })
       );
 
-      const validInputs = signedInputs.filter(
+      const validInputs = downloadedInputs.filter(
         (x): x is NonNullable<typeof x> => x !== null
       );
 
@@ -152,7 +142,7 @@ export async function POST(
     const narrativeProvider = getNarrativeProvider();
     const result = await narrativeProvider.generateNarrative({
       report,
-      studentProfile: profile,
+      studentProfile: null,
       template: report.template_snapshot,
       images: reportImages.map((img) => ({
         id: img.id,
@@ -191,8 +181,15 @@ export async function POST(
       model: result.model,
     });
   } catch (err) {
-    if (err instanceof AIProviderNotConfiguredError) {
-      return NextResponse.json({ error: err.message }, { status: 503 });
+    if (err instanceof AIProviderError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+          provider: err.provider,
+        },
+        { status: err.httpStatus }
+      );
     }
     return NextResponse.json(
       {

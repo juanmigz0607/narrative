@@ -79,7 +79,7 @@ export function NarrativeAndExportPanel({
       setStructured(data.structured as GeneratedNarrativeStructured);
       if (data.report) onReportUpdated(data.report as DailyReport);
       setSuccess(
-        `Narrative generated (${data.model ?? "deepseek-flash"}). Review, edit, and approve before exporting.`
+        `Narrative generated with ${data.provider ?? "gemini"} (${data.model ?? "gemini-3.5-flash-lite"}). Review, edit, and approve before exporting.`
       );
     } catch {
       setError("Network error while calling AI narrative generator.");
@@ -163,9 +163,9 @@ export function NarrativeAndExportPanel({
           <div>
             <CardTitle>AI Narrative Automation &amp; Original DOCX Export</CardTitle>
             <CardDescription>
-              Generate a formal first-person academic narrative with DeepSeek
-              (deepseek-flash), review and approve all edits, then export into a
-              working copy of your original Word template.
+              Generate a formal first-person academic narrative with Google
+              Gemini (gemini-3.5-flash-lite), review and approve all edits, then
+              export into a working copy of your original Word template.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -190,9 +190,15 @@ export class DeepSeekVisionProvider implements VisionProvider {
     ];
 
     for (const img of request.images) {
+      const url =
+        img.signedUrl ??
+        (img.bytes
+          ? `data:${img.mimeType};base64,${Buffer.from(img.bytes).toString("base64")}`
+          : null);
+      if (!url) continue;
       contentParts.push({
         type: "image_url",
-        image_url: { url: img.signedUrl },
+        image_url: { url },
       });
     }
 

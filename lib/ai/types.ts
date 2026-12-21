@@ -17,7 +17,8 @@ export interface ImageObservation {
 
 export interface VisionImageInput {
   imageId: string;
-  signedUrl: string;
+  signedUrl?: string;
+  bytes?: Uint8Array;
   mimeType: string;
   studentCaption: string;
 }
