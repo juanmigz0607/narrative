@@ -53,6 +53,11 @@ export const profileSchema = z.object({
     .trim()
     .max(60, "Section must be 60 characters or fewer.")
     .default(""),
+  campus: z
+    .string()
+    .trim()
+    .max(120, "Campus must be 120 characters or fewer.")
+    .default(""),
   company_name: z
     .string()
     .trim()

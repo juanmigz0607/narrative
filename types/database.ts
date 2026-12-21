@@ -66,6 +66,7 @@ export type Profile = {
   course: string;
   year_level: string;
   section: string;
+  campus: string;
   company_name: string;
   company_address: string;
   department: string;
@@ -85,6 +86,7 @@ export type ProfileInsert = {
   course?: string;
   year_level?: string;
   section?: string;
+  campus?: string;
   company_name?: string;
   company_address?: string;
   department?: string;
@@ -103,6 +105,7 @@ export type ProfileUpdate = {
   course?: string;
   year_level?: string;
   section?: string;
+  campus?: string;
   company_name?: string;
   company_address?: string;
   department?: string;
