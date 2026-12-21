@@ -27,8 +27,12 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
   const [school, setSchool] = useState(initialProfile?.school ?? "");
   const [course, setCourse] = useState(initialProfile?.course ?? "");
   const [yearLevel, setYearLevel] = useState(initialProfile?.year_level ?? "");
+  const [section, setSection] = useState(initialProfile?.section ?? "");
   const [companyName, setCompanyName] = useState(
     initialProfile?.company_name ?? ""
+  );
+  const [companyAddress, setCompanyAddress] = useState(
+    initialProfile?.company_address ?? ""
   );
   const [department, setDepartment] = useState(
     initialProfile?.department ?? ""
@@ -70,7 +74,9 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           school,
           course,
           year_level: yearLevel,
+          section,
           company_name: companyName,
+          company_address: companyAddress,
           department,
           supervisor_name: supervisorName,
           training_start_date: trainingStartDate,
@@ -147,6 +153,17 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           </div>
 
           <div>
+            <FieldLabel htmlFor="section">Section</FieldLabel>
+            <Input
+              id="section"
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              placeholder="BSIT 4-A"
+            />
+            <FieldError message={fieldErrors.section?.[0]} />
+          </div>
+
+          <div>
             <FieldLabel htmlFor="school">School / University</FieldLabel>
             <Input
               id="school"
@@ -188,6 +205,17 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
               placeholder="Acme Systems Inc."
             />
             <FieldError message={fieldErrors.company_name?.[0]} />
+          </div>
+
+          <div>
+            <FieldLabel htmlFor="company_address">Company Address</FieldLabel>
+            <Input
+              id="company_address"
+              value={companyAddress}
+              onChange={(e) => setCompanyAddress(e.target.value)}
+              placeholder="123 Business Ave, Makati City"
+            />
+            <FieldError message={fieldErrors.company_address?.[0]} />
           </div>
 
           <div>

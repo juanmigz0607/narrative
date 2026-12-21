@@ -30,6 +30,11 @@ export const createDailyReportSchema = z.object({
     .trim()
     .max(10000, "Activities must be 10,000 characters or fewer.")
     .default(""),
+  work_time: z
+    .string()
+    .trim()
+    .max(120, "Time must be 120 characters or fewer.")
+    .default(""),
   tools_used: z
     .string()
     .trim()
@@ -62,6 +67,10 @@ export const updateDailyReportSchema = z.object({
   activities: z
     .string()
     .max(10000, "Activities must be 10,000 characters or fewer.")
+    .optional(),
+  work_time: z
+    .string()
+    .max(120, "Time must be 120 characters or fewer.")
     .optional(),
   tools_used: z
     .string()

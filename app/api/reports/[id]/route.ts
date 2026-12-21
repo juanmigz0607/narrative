@@ -143,6 +143,9 @@ export async function PATCH(
   if (parsed.data.activities !== undefined) {
     updates.activities = parsed.data.activities;
   }
+  if (parsed.data.work_time !== undefined) {
+    updates.work_time = parsed.data.work_time;
+  }
   if (parsed.data.tools_used !== undefined) {
     updates.tools_used = parsed.data.tools_used;
   }

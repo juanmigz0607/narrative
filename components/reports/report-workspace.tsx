@@ -23,6 +23,7 @@ import {
   ImageUploader,
   type QueuedImageItem,
 } from "@/components/reports/image-uploader";
+import { NarrativeAndExportPanel } from "@/components/reports/narrative-and-export-panel";
 
 interface ReportWorkspaceProps {
   initialReport: DailyReport | null;
@@ -106,6 +107,7 @@ export function ReportWorkspace({
     initialReport?.template_id ?? defaultTemplateId
   );
   const [activities, setActivities] = useState(initialReport?.activities ?? "");
+  const [workTime, setWorkTime] = useState(initialReport?.work_time ?? "");
   const [toolsUsed, setToolsUsed] = useState(initialReport?.tools_used ?? "");
   const [problemsEncountered, setProblemsEncountered] = useState(
     initialReport?.problems_encountered ?? ""
@@ -219,8 +221,8 @@ export function ReportWorkspace({
   );
 
   const persistReport = useCallback(
-    async (mode: "auto" | "manual") => {
-      if (saveInFlightRef.current) return;
+    async (mode: "auto" | "manual"): Promise<string | null> => {
+      if (saveInFlightRef.current) return reportId;
       saveInFlightRef.current = true;
       setSaveState("saving");
       setError(null);
@@ -229,6 +231,7 @@ export function ReportWorkspace({
       const payload = {
         report_date: reportDate,
         activities,
+        work_time: workTime,
         tools_used: toolsUsed,
         problems_encountered: problemsEncountered,
         learnings,
@@ -249,7 +252,7 @@ export function ReportWorkspace({
             setSaveState("error");
             setError(data.error ?? "Unable to save daily report.");
             if (data.fieldErrors) setFieldErrors(data.fieldErrors);
-            return;
+            return null;
           }
 
           const created = data.report as DailyReport;
@@ -272,7 +275,7 @@ export function ReportWorkspace({
             router.replace(`/reports/${created.id}`);
           }
           router.refresh();
-          return;
+          return created.id;
         }
 
         const response = await fetch(`/api/reports/${reportId}`, {
@@ -286,7 +289,7 @@ export function ReportWorkspace({
           setSaveState("error");
           setError(data.error ?? "Unable to save report changes.");
           if (data.fieldErrors) setFieldErrors(data.fieldErrors);
-          return;
+          return null;
         }
 
         setIsDirty(false);
@@ -302,9 +305,11 @@ export function ReportWorkspace({
         }
 
         setSaveState("saved");
+        return reportId;
       } catch {
         setSaveState("error");
         setError("Network error while saving your report.");
+        return null;
       } finally {
         saveInFlightRef.current = false;
       }
@@ -320,6 +325,7 @@ export function ReportWorkspace({
       router,
       templateId,
       toolsUsed,
+      workTime,
     ]
   );
 
@@ -336,6 +342,7 @@ export function ReportWorkspace({
     reportDate,
     templateId,
     activities,
+    workTime,
     toolsUsed,
     problemsEncountered,
     learnings,
@@ -550,7 +557,7 @@ export function ReportWorkspace({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <FieldLabel htmlFor="workspace_report_date">
                     Report Date
@@ -569,6 +576,23 @@ export function ReportWorkspace({
                 </div>
 
                 <div>
+                  <FieldLabel htmlFor="workspace_work_time">
+                    Time (Optional)
+                  </FieldLabel>
+                  <Input
+                    id="workspace_work_time"
+                    type="text"
+                    placeholder="e.g., 8:00 AM - 5:00 PM"
+                    value={workTime}
+                    onChange={(e) => {
+                      setWorkTime(e.target.value);
+                      setIsDirty(true);
+                    }}
+                  />
+                  <FieldError message={fieldErrors.work_time?.[0]} />
+                </div>
+
+                <div>
                   <div className="flex items-center justify-between">
                     <FieldLabel htmlFor="workspace_template">
                       Report Template
@@ -577,7 +601,7 @@ export function ReportWorkspace({
                       href="/templates"
                       className="text-xs font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
                     >
-                      Manage templates
+                      Manage
                     </Link>
                   </div>
                   <select
@@ -593,6 +617,7 @@ export function ReportWorkspace({
                     {templates.map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
                         {tpl.name}
+                        {tpl.source_docx_path ? " [DOCX]" : ""}
                         {tpl.is_default ? " (Default)" : ""}
                       </option>
                     ))}
@@ -712,6 +737,20 @@ export function ReportWorkspace({
               />
             </CardContent>
           </Card>
+
+          <NarrativeAndExportPanel
+            reportId={reportId}
+            status={status}
+            initialStructured={initialReport?.generated_structured ?? null}
+            selectedTemplate={selectedTemplate}
+            uploadedImages={uploadedImages}
+            onEnsureSaved={() => persistReport("manual")}
+            onApplyCaption={handleUpdateUploadedCaption}
+            onReportUpdated={(updated) => {
+              setStatus(updated.status);
+              router.refresh();
+            }}
+          />
         </div>
 
         {/* Side Column: Selected Template Structure */}

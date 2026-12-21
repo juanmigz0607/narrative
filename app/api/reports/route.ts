@@ -119,6 +119,7 @@ export async function POST(request: Request) {
       report_date: parsed.data.report_date,
       status: "draft",
       activities: parsed.data.activities,
+      work_time: parsed.data.work_time,
       tools_used: parsed.data.tools_used,
       problems_encountered: parsed.data.problems_encountered,
       observations: parsed.data.observations,

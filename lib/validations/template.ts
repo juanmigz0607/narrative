@@ -68,7 +68,68 @@ export const createTemplateSchema = z.object({
   is_default: z.boolean().optional().default(false),
 });
 
-export const updateTemplateSchema = createTemplateSchema.partial();
+export const fieldTargetSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("paragraph"),
+    paragraphIndex: z.number().int().min(0),
+    prefixLabel: z.string().max(120).optional(),
+  }),
+  z.object({
+    kind: z.literal("table_cell"),
+    tableIndex: z.number().int().min(0),
+    rowIndex: z.number().int().min(0),
+    colIndex: z.number().int().min(0),
+    prefixLabel: z.string().max(120).optional(),
+  }),
+  z.object({
+    kind: z.literal("search_replace"),
+    searchText: z.string().trim().min(1).max(200),
+  }),
+]);
+
+export const dailyLogTableMappingSchema = z.object({
+  tableIndex: z.number().int().min(0),
+  startRowIndex: z.number().int().min(0),
+  activityCol: z.number().int().min(0),
+  timeCol: z.number().int().min(0).nullable().optional(),
+  toolsCol: z.number().int().min(0).nullable().optional(),
+  narrativeCol: z.number().int().min(0).nullable().optional(),
+});
+
+export const photoAreaMappingSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("table"),
+    tableIndex: z.number().int().min(0),
+    startRowIndex: z.number().int().min(0),
+    photoCols: z.array(z.number().int().min(0)).min(1),
+    captionRowOffset: z.number().int().min(0).max(5).optional(),
+    maxWidthInches: z.number().min(0.5).max(7).optional(),
+    maxHeightInches: z.number().min(0.5).max(8).optional(),
+  }),
+  z.object({
+    kind: z.literal("paragraph_anchor"),
+    paragraphIndex: z.number().int().min(0),
+    captionMode: z.enum(["below_photo", "none"]).optional(),
+    maxWidthInches: z.number().min(0.5).max(7).optional(),
+    maxHeightInches: z.number().min(0.5).max(8).optional(),
+  }),
+]);
+
+export const docxFieldMappingSchema = z.object({
+  student_name: fieldTargetSchema.nullable().optional(),
+  course_section: fieldTargetSchema.nullable().optional(),
+  company_name: fieldTargetSchema.nullable().optional(),
+  company_address: fieldTargetSchema.nullable().optional(),
+  report_date: fieldTargetSchema.nullable().optional(),
+  company_supervisor: fieldTargetSchema.nullable().optional(),
+  daily_log_table: dailyLogTableMappingSchema.nullable().optional(),
+  daily_insights: fieldTargetSchema.nullable().optional(),
+  photo_area: photoAreaMappingSchema.nullable().optional(),
+});
+
+export const updateTemplateSchema = createTemplateSchema.partial().extend({
+  field_mapping: docxFieldMappingSchema.nullable().optional(),
+});
 
 export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
 export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;

@@ -25,6 +25,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldLabel, Input, Textarea } from "@/components/ui/input";
+import {
+  DocxImportCard,
+  DocxMappingEditor,
+} from "@/components/templates/docx-template-panel";
 
 interface TemplateManagerProps {
   initialTemplates: ReportTemplate[];
@@ -238,8 +242,38 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
     }
   }
 
+  const activeTemplate =
+    templates.find((t) => t.id === editingId) ?? null;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="space-y-6">
+      <DocxImportCard
+        onImported={(imported) => {
+          setTemplates((prev) => {
+            const next = imported.is_default
+              ? prev.map((t) => ({ ...t, is_default: false }))
+              : prev;
+            return [imported, ...next];
+          });
+          loadTemplateIntoEditor(imported);
+          router.refresh();
+        }}
+      />
+
+      {activeTemplate?.source_docx_path && (
+        <DocxMappingEditor
+          key={activeTemplate.id}
+          template={activeTemplate}
+          onSaved={(updated) => {
+            setTemplates((prev) =>
+              prev.map((t) => (t.id === updated.id ? updated : t))
+            );
+            router.refresh();
+          }}
+        />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
       {/* Saved Templates List */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -272,11 +306,18 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                     <p className="text-sm font-semibold text-slate-900">
                       {tpl.name}
                     </p>
-                    {tpl.is_default && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
-                        Default
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {tpl.source_docx_path && (
+                        <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800 ring-1 ring-sky-200">
+                          DOCX
+                        </span>
+                      )}
+                      {tpl.is_default && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                          Default
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {tpl.description && (
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">
@@ -620,6 +661,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
           </Button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

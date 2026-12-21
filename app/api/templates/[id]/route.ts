@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { PRIVATE_STORAGE_BUCKETS } from "@/lib/supabase/storage";
 import { updateTemplateSchema } from "@/lib/validations/template";
 import type { ReportTemplateUpdate } from "@/types/database";
 
@@ -122,6 +123,9 @@ export async function PATCH(
   if (parsed.data.is_default !== undefined) {
     updates.is_default = parsed.data.is_default;
   }
+  if (parsed.data.field_mapping !== undefined) {
+    updates.field_mapping = parsed.data.field_mapping;
+  }
 
   const { data: template, error } = await supabase
     .from("report_templates")
@@ -176,7 +180,7 @@ export async function DELETE(
     .delete()
     .eq("id", id)
     .eq("user_id", user.id)
-    .select("id")
+    .select("id, source_docx_path")
     .maybeSingle();
 
   if (error) {
@@ -188,6 +192,12 @@ export async function DELETE(
 
   if (!deleted) {
     return NextResponse.json({ error: "Template not found." }, { status: 404 });
+  }
+
+  if (deleted.source_docx_path) {
+    await supabase.storage
+      .from(PRIVATE_STORAGE_BUCKETS.REPORT_TEMPLATES)
+      .remove([deleted.source_docx_path]);
   }
 
   return NextResponse.json({ ok: true });

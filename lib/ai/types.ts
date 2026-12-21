@@ -1,13 +1,10 @@
 import type {
   DailyReport,
+  GeneratedNarrativeStructured,
   Profile,
   TemplateSnapshot,
 } from "@/types/database";
 
-/**
- * Structured observation produced by a VisionProvider for a single uploaded image.
- * Students must review and verify observations before narrative generation.
- */
 export interface ImageObservation {
   imageId: string;
   summary: string;
@@ -36,10 +33,6 @@ export interface VisionAnalysisResult {
   analyzedAt: string;
 }
 
-/**
- * Contract for future AI image analysis providers.
- * Implementations are intentionally deferred to a later development phase.
- */
 export interface VisionProvider {
   readonly name: string;
   analyzeImages(request: VisionAnalysisRequest): Promise<VisionAnalysisResult>;
@@ -51,6 +44,7 @@ export interface NarrativeGenerationRequest {
     | "id"
     | "report_date"
     | "activities"
+    | "work_time"
     | "tools_used"
     | "problems_encountered"
     | "learnings"
@@ -62,33 +56,30 @@ export interface NarrativeGenerationRequest {
     | "school"
     | "course"
     | "year_level"
+    | "section"
     | "company_name"
+    | "company_address"
     | "department"
     | "supervisor_name"
   > | null;
-  template: TemplateSnapshot;
+  template: TemplateSnapshot | null;
+  images: Array<{
+    id: string;
+    file_name: string;
+    caption: string;
+  }>;
   verifiedObservations: ImageObservation[];
   perspective: "first-person";
   register: "formal-academic";
 }
 
-export interface GeneratedNarrativeSection {
-  sectionId: string;
-  heading: string;
-  content: string;
-}
-
 export interface NarrativeGenerationResult {
   provider: string;
-  narrative: string;
-  sections: GeneratedNarrativeSection[];
+  model: string;
+  structured: GeneratedNarrativeStructured;
   generatedAt: string;
 }
 
-/**
- * Contract for future formal first-person academic narrative generation providers.
- * Implementations are intentionally deferred to a later development phase.
- */
 export interface NarrativeProvider {
   readonly name: string;
   generateNarrative(

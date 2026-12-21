@@ -4,6 +4,7 @@ import type { Database } from "@/types/database";
 export const PRIVATE_STORAGE_BUCKETS = {
   REPORT_IMAGES: "report-images",
   REPORT_EXPORTS: "report-exports",
+  REPORT_TEMPLATES: "report-templates",
 } as const;
 
 export type PrivateStorageBucket =
@@ -38,6 +39,18 @@ export function buildReportStoragePath(
   }
 
   return `${userId}/${reportId}/${cleanName}`;
+}
+
+/**
+ * Builds a validated private storage object path for an immutable DOCX template:
+ * `{user_id}/{template_id}/{filename}`
+ */
+export function buildTemplateStoragePath(
+  userId: string,
+  templateId: string,
+  filename: string
+): string {
+  return buildReportStoragePath(userId, templateId, filename);
 }
 
 /**

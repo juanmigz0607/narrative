@@ -1,4 +1,27 @@
+import type {
+  DocxFieldMapping,
+  DocxStructurePreview,
+} from "@/lib/docx/types";
+
 export type ReportStatus = "draft" | "generated" | "approved";
+
+export type GeneratedNarrativeStructured = {
+  activities: string[];
+  time: string | null;
+  tools_software: string[];
+  narrative: string;
+  daily_insights: string;
+  suggested_photo_captions: Array<{
+    image_id: string;
+    caption: string;
+  }>;
+  image_observations: Array<{
+    image_id: string;
+    observation: string;
+    confirmed_by_student: boolean;
+  }>;
+  missing_information_flags: string[];
+};
 
 export type SectionHeadingStyle = "title" | "section" | "numbered";
 export type SectionBodyStyle = "paragraph" | "bullets";
@@ -42,7 +65,9 @@ export type Profile = {
   school: string;
   course: string;
   year_level: string;
+  section: string;
   company_name: string;
+  company_address: string;
   department: string;
   supervisor_name: string;
   training_start_date: string | null;
@@ -59,7 +84,9 @@ export type ProfileInsert = {
   school?: string;
   course?: string;
   year_level?: string;
+  section?: string;
   company_name?: string;
+  company_address?: string;
   department?: string;
   supervisor_name?: string;
   training_start_date?: string | null;
@@ -75,7 +102,9 @@ export type ProfileUpdate = {
   school?: string;
   course?: string;
   year_level?: string;
+  section?: string;
   company_name?: string;
+  company_address?: string;
   department?: string;
   supervisor_name?: string;
   training_start_date?: string | null;
@@ -92,6 +121,12 @@ export type ReportTemplate = {
   sections: TemplateSection[];
   formatting: TemplateFormatting;
   is_default: boolean;
+  source_docx_path: string | null;
+  source_docx_name: string | null;
+  source_docx_size_bytes: number | null;
+  source_docx_sha256: string | null;
+  docx_structure: DocxStructurePreview | null;
+  field_mapping: DocxFieldMapping | null;
   created_at: string;
   updated_at: string;
 };
@@ -104,6 +139,12 @@ export type ReportTemplateInsert = {
   sections: TemplateSection[];
   formatting: TemplateFormatting;
   is_default?: boolean;
+  source_docx_path?: string | null;
+  source_docx_name?: string | null;
+  source_docx_size_bytes?: number | null;
+  source_docx_sha256?: string | null;
+  docx_structure?: DocxStructurePreview | null;
+  field_mapping?: DocxFieldMapping | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -114,6 +155,12 @@ export type ReportTemplateUpdate = {
   sections?: TemplateSection[];
   formatting?: TemplateFormatting;
   is_default?: boolean;
+  source_docx_path?: string | null;
+  source_docx_name?: string | null;
+  source_docx_size_bytes?: number | null;
+  source_docx_sha256?: string | null;
+  docx_structure?: DocxStructurePreview | null;
+  field_mapping?: DocxFieldMapping | null;
   updated_at?: string;
 };
 
@@ -123,6 +170,7 @@ export type DailyReport = {
   report_date: string;
   status: ReportStatus;
   activities: string;
+  work_time: string;
   tools_used: string;
   problems_encountered: string;
   observations: string;
@@ -130,8 +178,11 @@ export type DailyReport = {
   template_id: string | null;
   template_snapshot: TemplateSnapshot | null;
   generated_narrative: string | null;
+  generated_structured: GeneratedNarrativeStructured | null;
   approved_narrative: string | null;
   approved_at: string | null;
+  exported_docx_path: string | null;
+  exported_pdf_path: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -142,6 +193,7 @@ export type DailyReportInsert = {
   report_date: string;
   status?: ReportStatus;
   activities?: string;
+  work_time?: string;
   tools_used?: string;
   problems_encountered?: string;
   observations?: string;
@@ -149,8 +201,11 @@ export type DailyReportInsert = {
   template_id?: string | null;
   template_snapshot?: TemplateSnapshot | null;
   generated_narrative?: string | null;
+  generated_structured?: GeneratedNarrativeStructured | null;
   approved_narrative?: string | null;
   approved_at?: string | null;
+  exported_docx_path?: string | null;
+  exported_pdf_path?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -159,6 +214,7 @@ export type DailyReportUpdate = {
   report_date?: string;
   status?: ReportStatus;
   activities?: string;
+  work_time?: string;
   tools_used?: string;
   problems_encountered?: string;
   observations?: string;
@@ -166,8 +222,11 @@ export type DailyReportUpdate = {
   template_id?: string | null;
   template_snapshot?: TemplateSnapshot | null;
   generated_narrative?: string | null;
+  generated_structured?: GeneratedNarrativeStructured | null;
   approved_narrative?: string | null;
   approved_at?: string | null;
+  exported_docx_path?: string | null;
+  exported_pdf_path?: string | null;
   updated_at?: string;
 };
 
