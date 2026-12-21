@@ -86,3 +86,69 @@ export const setPasswordSchema = z
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+const DEFAULT_AUTH_REDIRECT = "/dashboard";
+const BLOCKED_REDIRECT_PREFIXES = ["/auth/callback", "/api/auth/callback"];
+
+export function sanitizeRedirectPath(
+  candidate: string | null | undefined,
+  fallback: string = DEFAULT_AUTH_REDIRECT
+): string {
+  if (!candidate) {
+    return fallback;
+  }
+
+  if (/[\u0000-\u001F\u007F\\]/.test(candidate)) {
+    return fallback;
+  }
+
+  if (!candidate.startsWith("/") || candidate.startsWith("//")) {
+    return fallback;
+  }
+
+  try {
+    const parsed = new URL(candidate, "http://localhost");
+    if (
+      parsed.origin !== "http://localhost" ||
+      !parsed.pathname.startsWith("/") ||
+      parsed.pathname.startsWith("//")
+    ) {
+      return fallback;
+    }
+
+    const isBlocked = BLOCKED_REDIRECT_PREFIXES.some(
+      (prefix) =>
+        parsed.pathname === prefix || parsed.pathname.startsWith(`${prefix}/`)
+    );
+    if (isBlocked) {
+      return fallback;
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+export function getCallbackOrigin(request: Request): string {
+  const { origin } = new URL(request.url);
+  if (process.env.NODE_ENV === "development") {
+    return origin;
+  }
+
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+
+  if (forwardedHost && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(forwardedHost)) {
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim();
+    const protocol = forwardedProto === "http" ? "http" : "https";
+    return `${protocol}://${forwardedHost}`;
+  }
+
+  return origin;
+}

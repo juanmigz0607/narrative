@@ -28,9 +28,11 @@ export default async function LoginPage({
   }
 
   const initialError =
-    params.error === "auth_callback_failed"
-      ? "The verification or recovery link was invalid or expired. Please try again."
-      : undefined;
+    params.error === "oauth_callback_failed"
+      ? "Google sign-in could not be completed. Please try again."
+      : params.error === "auth_callback_failed"
+        ? "The verification or recovery link was invalid or expired. Please try again."
+        : undefined;
 
   return (
     <AuthSplitShell

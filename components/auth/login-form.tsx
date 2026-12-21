@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { sanitizeRedirectPath } from "@/lib/validations/auth";
 import { Alert } from "@/components/ui/alert";
 import { FieldError } from "@/components/ui/input";
 
@@ -109,14 +110,11 @@ export function LoginForm({
     setError(null);
     try {
       const supabase = createClient();
-      const safeNext =
-        nextPath.startsWith("/") && !nextPath.startsWith("//")
-          ? nextPath
-          : "/dashboard";
+      const safeNext = sanitizeRedirectPath(nextPath, "/dashboard");
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(safeNext)}`,
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
         },
       });
       if (oauthError) {
