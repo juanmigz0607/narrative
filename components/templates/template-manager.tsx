@@ -291,10 +291,10 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
             return (
               <div
                 key={tpl.id}
-                className={`rounded-xl border p-4 transition-colors ${
+                className={`rounded-2xl border p-4 transition-colors ${
                   active
-                    ? "border-slate-900 bg-white shadow-xs"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-[#1D63ED] bg-[#F8FAFF]/50 shadow-sm ring-1 ring-blue-500/15"
+                    : "border-slate-200/80 bg-white hover:border-blue-200"
                 }`}
               >
                 <button
@@ -308,12 +308,12 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                     </p>
                     <div className="flex items-center gap-1">
                       {tpl.source_docx_path && (
-                        <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800 ring-1 ring-sky-200">
+                        <span className="rounded-full border border-blue-100 bg-[#EEF4FF] px-2.5 py-0.5 text-[10px] font-semibold text-[#1D63ED]">
                           DOCX
                         </span>
                       )}
                       {tpl.is_default && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-medium text-slate-600">
                           Default
                         </span>
                       )}
@@ -401,7 +401,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-slate-900"
+                className="h-4 w-4 rounded border-slate-300 accent-[#1D63ED] text-[#1D63ED] focus:ring-blue-500"
               />
               Set as default template for new daily reports
             </label>
@@ -428,7 +428,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                       headingCase: e.target.value as TemplateHeadingCase,
                     }))
                   }
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
                   <option value="title">Title Case</option>
                   <option value="uppercase">UPPERCASE</option>
@@ -449,7 +449,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                       numberingStyle: e.target.value as TemplateNumberingStyle,
                     }))
                   }
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
                   <option value="numeric">Numeric (1, 2, 3)</option>
                   <option value="roman">Roman (I, II, III)</option>
@@ -615,7 +615,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                           },
                         }))
                       }
-                      className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     >
                       <option value="numbered">Numbered Heading</option>
                       <option value="section">Section Heading</option>
@@ -639,7 +639,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
                           },
                         }))
                       }
-                      className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     >
                       <option value="paragraph">Paragraph Narrative</option>
                       <option value="bullets">Bulleted List</option>

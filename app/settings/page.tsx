@@ -29,7 +29,7 @@ export default async function SettingsPage() {
     >
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#1D63ED]">
             Student Configuration
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">

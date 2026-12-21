@@ -4,7 +4,7 @@ export function CreateReportTrigger() {
   return (
     <Link
       href="/reports/new"
-      className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+      className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#1D63ED] px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
     >
       <svg
         className="h-4 w-4"

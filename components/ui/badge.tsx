@@ -2,9 +2,9 @@ import type { ReportStatus } from "@/types/database";
 import { formatStatusLabel } from "@/lib/utils/format";
 
 const STATUS_STYLES: Record<ReportStatus, string> = {
-  draft: "bg-amber-50 text-amber-800 ring-amber-200",
-  generated: "bg-sky-50 text-sky-800 ring-sky-200",
-  approved: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  draft: "bg-amber-50 text-amber-700 ring-amber-200/80",
+  generated: "bg-[#EEF4FF] text-[#1D63ED] ring-blue-100",
+  approved: "bg-emerald-50 text-emerald-700 ring-emerald-200/80",
 };
 
 export function StatusBadge({ status }: { status: ReportStatus }) {

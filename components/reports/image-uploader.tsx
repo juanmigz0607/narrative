@@ -159,10 +159,10 @@ export function ImageUploader({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+        className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
           isDraggingFiles
-            ? "border-slate-900 bg-slate-100/80"
-            : "border-slate-300 bg-slate-50/60 hover:border-slate-400"
+            ? "border-[#1D63ED] bg-[#EEF4FF]/80"
+            : "border-slate-200 bg-[#F8FAFF] hover:border-blue-300"
         }`}
       >
         <input
@@ -176,7 +176,7 @@ export function ImageUploader({
           aria-label="Upload activity pictures"
         />
 
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF4FF] text-[#1D63ED] shadow-xs ring-1 ring-blue-100">
           <svg
             className="h-5 w-5"
             viewBox="0 0 24 24"
@@ -263,7 +263,7 @@ export function ImageUploader({
                       Preview unavailable
                     </div>
                   )}
-                  <span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-2 py-0.5 text-[11px] font-medium text-white">
+                  <span className="absolute left-2 top-2 rounded-full bg-[#1D63ED]/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                     #{index + 1}
                   </span>
                 </div>
@@ -289,7 +289,7 @@ export function ImageUploader({
                         void onUpdateUploadedCaption(img.id, nextCaption);
                       }
                     }}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
 
                   <div className="mt-auto flex items-center justify-between pt-1">
@@ -366,9 +366,9 @@ export function ImageUploader({
                 </div>
 
                 {item.status === "uploading" && (
-                  <div className="h-1.5 w-full bg-slate-100">
+                  <div className="h-1.5 w-full bg-blue-50">
                     <div
-                      className="h-full bg-slate-900 transition-all"
+                      className="h-full bg-[#1D63ED] transition-all"
                       style={{ width: `${item.progress}%` }}
                     />
                   </div>
@@ -393,7 +393,7 @@ export function ImageUploader({
                     onChange={(e) =>
                       onUpdateQueuedCaption(item.localId, e.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
 
                   {item.error && (

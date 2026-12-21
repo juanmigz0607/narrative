@@ -109,7 +109,7 @@ export function DocxImportCard({ onImported }: DocxImportCardProps) {
               type="file"
               accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={handleFileChange}
-              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-slate-800"
+              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 file:mr-3 file:rounded-lg file:border-0 file:bg-[#1D63ED] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-blue-700"
             />
           </div>
 
@@ -129,7 +129,7 @@ export function DocxImportCard({ onImported }: DocxImportCardProps) {
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300"
+                className="h-4 w-4 rounded border-slate-300 accent-[#1D63ED] text-[#1D63ED] focus:ring-blue-500"
               />
               Set as default template for daily reports
             </label>

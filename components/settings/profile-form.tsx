@@ -28,7 +28,6 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
   const [course, setCourse] = useState(initialProfile?.course ?? "");
   const [yearLevel, setYearLevel] = useState(initialProfile?.year_level ?? "");
   const [section, setSection] = useState(initialProfile?.section ?? "");
-  const [campus, setCampus] = useState(initialProfile?.campus ?? "");
   const [companyName, setCompanyName] = useState(
     initialProfile?.company_name ?? ""
   );
@@ -76,7 +75,6 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           course,
           year_level: yearLevel,
           section,
-          campus,
           company_name: companyName,
           company_address: companyAddress,
           department,
@@ -163,17 +161,6 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
               placeholder="BSIT 4-A"
             />
             <FieldError message={fieldErrors.section?.[0]} />
-          </div>
-
-          <div>
-            <FieldLabel htmlFor="campus">Campus</FieldLabel>
-            <Input
-              id="campus"
-              value={campus}
-              onChange={(e) => setCampus(e.target.value)}
-              placeholder="Main Campus"
-            />
-            <FieldError message={fieldErrors.campus?.[0]} />
           </div>
 
           <div>

@@ -10,13 +10,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-slate-900 text-white hover:bg-slate-800 focus-visible:outline-slate-900 disabled:bg-slate-400",
+    "bg-[#1D63ED] text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus-visible:outline-blue-600 disabled:bg-blue-300 disabled:shadow-none",
   secondary:
-    "bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 focus-visible:outline-slate-600 disabled:text-slate-400",
+    "bg-white text-slate-700 border border-slate-200 shadow-2xs hover:border-blue-200 hover:bg-blue-50/50 hover:text-blue-700 focus-visible:outline-blue-600 disabled:text-slate-400",
   ghost:
-    "bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:outline-slate-500 disabled:text-slate-400",
+    "bg-transparent text-slate-600 hover:bg-blue-50/70 hover:text-blue-700 focus-visible:outline-blue-600 disabled:text-slate-400",
   danger:
-    "bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600 disabled:bg-red-300",
+    "bg-red-600 text-white shadow-sm shadow-red-600/15 hover:bg-red-700 focus-visible:outline-red-600 disabled:bg-red-300 disabled:shadow-none",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -35,7 +35,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     />
   );

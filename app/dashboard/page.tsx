@@ -70,7 +70,7 @@ export default async function DashboardPage() {
         {/* Welcome Section */}
         <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1D63ED]">
               OJT Narrative Overview
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
@@ -106,7 +106,7 @@ export default async function DashboardPage() {
             Complete your academic and OJT host organization details in{" "}
             <Link
               href="/settings"
-              className="font-medium text-slate-900 underline underline-offset-2"
+              className="font-semibold text-[#1D63ED] underline underline-offset-2 hover:text-blue-700"
             >
               Profile Settings
             </Link>{" "}

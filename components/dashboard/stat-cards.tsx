@@ -16,7 +16,7 @@ export function StatCards({
       label: "Total Reports",
       value: totalReports,
       detail: "All logged OJT reporting dates",
-      accent: "bg-slate-900",
+      accent: "bg-[#1D63ED]",
     },
     {
       label: "Draft Reports",

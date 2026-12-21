@@ -26,7 +26,7 @@ export function RecentReports({ reports }: RecentReportsProps) {
       </CardHeader>
       <CardContent>
         {reports.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
+          <div className="rounded-xl border border-dashed border-blue-200 bg-[#F8FAFF] px-6 py-10 text-center">
             <p className="text-sm font-medium text-slate-800">
               No daily reports yet
             </p>
@@ -50,11 +50,11 @@ export function RecentReports({ reports }: RecentReportsProps) {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {reports.map((report) => (
-                  <tr key={report.id} className="hover:bg-slate-50/60">
+                  <tr key={report.id} className="hover:bg-[#F8FAFF]">
                     <td className="whitespace-nowrap py-3.5 pr-4 font-medium text-slate-900">
                       <Link
                         href={`/reports/${report.id}`}
-                        className="hover:underline"
+                        className="transition-colors hover:text-[#1D63ED] hover:underline"
                       >
                         {formatReportDate(report.report_date)}
                       </Link>
@@ -71,7 +71,7 @@ export function RecentReports({ reports }: RecentReportsProps) {
                     <td className="whitespace-nowrap py-3.5 text-right">
                       <Link
                         href={`/reports/${report.id}`}
-                        className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-200 hover:bg-[#EEF4FF] hover:text-[#1D63ED]"
                       >
                         Open
                       </Link>

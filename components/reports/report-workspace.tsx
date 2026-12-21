@@ -492,7 +492,7 @@ export function ReportWorkspace({
           <div className="flex items-center gap-2.5">
             <Link
               href="/dashboard"
-              className="text-xs font-medium text-slate-500 hover:text-slate-900"
+              className="text-xs font-medium text-slate-500 transition-colors hover:text-[#1D63ED]"
             >
               ← Back to Dashboard
             </Link>
@@ -599,7 +599,7 @@ export function ReportWorkspace({
                     </FieldLabel>
                     <Link
                       href="/templates"
-                      className="text-xs font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
+                      className="text-xs font-medium text-[#1D63ED] underline underline-offset-2 hover:text-blue-700"
                     >
                       Manage
                     </Link>
@@ -611,7 +611,7 @@ export function ReportWorkspace({
                       setTemplateId(e.target.value);
                       setIsDirty(true);
                     }}
-                    className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   >
                     <option value="">No template selected</option>
                     {templates.map((tpl) => (
@@ -777,13 +777,13 @@ export function ReportWorkspace({
                     {selectedTemplate.sections.map((section, idx) => (
                       <li
                         key={section.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                        className="rounded-xl border border-slate-200/80 bg-[#F8FAFF] p-3.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-semibold text-slate-900">
                             {idx + 1}. {section.heading}
                           </p>
-                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">
+                          <span className="rounded-full border border-blue-100 bg-[#EEF4FF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1D63ED]">
                             {section.formatting.bodyStyle}
                           </span>
                         </div>
@@ -796,8 +796,8 @@ export function ReportWorkspace({
                     ))}
                   </ol>
 
-                  <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-[11px] text-slate-600">
-                    <p className="font-medium text-slate-700">Formatting</p>
+                  <div className="rounded-xl border border-blue-100/80 bg-[#EEF4FF]/60 px-3.5 py-2.5 text-[11px] text-slate-600">
+                    <p className="font-semibold text-slate-800">Formatting</p>
                     <p className="mt-1">
                       Headings: {selectedTemplate.formatting.headingCase} ·
                       Numbering: {selectedTemplate.formatting.numberingStyle}
@@ -810,7 +810,7 @@ export function ReportWorkspace({
                   template in{" "}
                   <Link
                     href="/templates"
-                    className="font-medium text-slate-900 underline"
+                    className="font-semibold text-[#1D63ED] underline underline-offset-2 hover:text-blue-700"
                   >
                     Templates
                   </Link>
