@@ -9,7 +9,7 @@ type CookieToSet = {
   options: CookieOptions;
 };
 
-const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
+const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/reports", "/templates"];
 const AUTH_ROUTES = ["/login", "/register"];
 
 function isPathMatch(pathname: string, prefixes: string[]): boolean {

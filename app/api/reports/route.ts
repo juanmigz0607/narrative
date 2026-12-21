@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createDailyReportSchema } from "@/lib/validations/report";
+import { buildTemplateSnapshot } from "@/lib/templates/defaults";
+import type { TemplateSnapshot } from "@/types/database";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -77,6 +79,39 @@ export async function POST(request: Request) {
     );
   }
 
+  let templateId = parsed.data.template_id ?? null;
+  let templateSnapshot: TemplateSnapshot | null = null;
+
+  if (templateId) {
+    const { data: template, error: templateError } = await supabase
+      .from("report_templates")
+      .select("*")
+      .eq("id", templateId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (templateError || !template) {
+      return NextResponse.json(
+        { error: "Selected report template was not found." },
+        { status: 404 }
+      );
+    }
+    templateSnapshot = buildTemplateSnapshot(template);
+  } else {
+    // Default to the user's default template if one exists
+    const { data: defaultTemplate } = await supabase
+      .from("report_templates")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_default", true)
+      .maybeSingle();
+
+    if (defaultTemplate) {
+      templateId = defaultTemplate.id;
+      templateSnapshot = buildTemplateSnapshot(defaultTemplate);
+    }
+  }
+
   const { data: report, error } = await supabase
     .from("daily_reports")
     .insert({
@@ -84,8 +119,12 @@ export async function POST(request: Request) {
       report_date: parsed.data.report_date,
       status: "draft",
       activities: parsed.data.activities,
+      tools_used: parsed.data.tools_used,
+      problems_encountered: parsed.data.problems_encountered,
       observations: parsed.data.observations,
       learnings: parsed.data.learnings,
+      template_id: templateId,
+      template_snapshot: templateSnapshot,
     })
     .select("*")
     .single();
@@ -95,7 +134,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "A daily report for this date already exists. Duplicate report dates are not allowed.",
+            "A daily report for this date already exists. Open the existing report or choose another date.",
         },
         { status: 409 }
       );

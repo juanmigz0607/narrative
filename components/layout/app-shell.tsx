@@ -14,6 +14,8 @@ interface AppShellProps {
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/reports/new", label: "New Report" },
+  { href: "/templates", label: "Templates" },
   { href: "/settings", label: "Profile Settings" },
 ];
 
@@ -98,6 +100,37 @@ export function AppShell({
                     <rect x="14" y="12" width="7" height="9" rx="1" />
                     <rect x="3" y="16" width="7" height="5" rx="1" />
                   </svg>
+                ) : item.href === "/reports/new" ? (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="12" y1="18" x2="12" y2="12" />
+                    <line x1="9" y1="15" x2="15" y2="15" />
+                  </svg>
+                ) : item.href === "/templates" ? (
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M3 9h18" />
+                    <path d="M9 21V9" />
+                  </svg>
                 ) : (
                   <svg
                     className="h-4 w-4 shrink-0"
@@ -174,7 +207,7 @@ export function AppShell({
               </span>
             </Link>
             <span className="hidden text-xs font-medium uppercase tracking-wider text-slate-400 lg:inline">
-              Phase 1 · Foundation
+              OJT Daily Narrative Workspace
             </span>
           </div>
 

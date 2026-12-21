@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { DailyReport } from "@/types/database";
 import {
   Card,
@@ -19,7 +20,8 @@ export function RecentReports({ reports }: RecentReportsProps) {
       <CardHeader>
         <CardTitle>Recent Reports</CardTitle>
         <CardDescription>
-          Your most recent OJT daily narrative records stored in Supabase.
+          Your most recent OJT daily narrative records. Click any report to
+          reopen and continue editing.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -29,9 +31,9 @@ export function RecentReports({ reports }: RecentReportsProps) {
               No daily reports yet
             </p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-              Use the &ldquo;Create Daily Report&rdquo; button above to start
-              logging your first OJT reporting date. Photo uploads, AI narrative
-              generation, and DOCX/PDF exports will be added in upcoming phases.
+              Use the &ldquo;Create Daily Report&rdquo; button above to open the
+              workspace, upload activity photos, pick a template, and save your
+              first draft.
             </p>
           </div>
         ) : (
@@ -41,20 +43,38 @@ export function RecentReports({ reports }: RecentReportsProps) {
                 <tr className="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500">
                   <th className="pb-3 pr-4">Report Date</th>
                   <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3">Activities Summary</th>
+                  <th className="pb-3 pr-4">Template</th>
+                  <th className="pb-3 pr-4">Activities Summary</th>
+                  <th className="pb-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {reports.map((report) => (
                   <tr key={report.id} className="hover:bg-slate-50/60">
                     <td className="whitespace-nowrap py-3.5 pr-4 font-medium text-slate-900">
-                      {formatReportDate(report.report_date)}
+                      <Link
+                        href={`/reports/${report.id}`}
+                        className="hover:underline"
+                      >
+                        {formatReportDate(report.report_date)}
+                      </Link>
                     </td>
                     <td className="whitespace-nowrap py-3.5 pr-4">
                       <StatusBadge status={report.status} />
                     </td>
-                    <td className="max-w-md truncate py-3.5 text-slate-600">
+                    <td className="whitespace-nowrap py-3.5 pr-4 text-xs text-slate-500">
+                      {report.template_snapshot?.name ?? "No template"}
+                    </td>
+                    <td className="max-w-sm truncate py-3.5 pr-4 text-slate-600">
                       {report.activities.trim() || "No activity notes entered yet."}
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 text-right">
+                      <Link
+                        href={`/reports/${report.id}`}
+                        className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        Open
+                      </Link>
                     </td>
                   </tr>
                 ))}

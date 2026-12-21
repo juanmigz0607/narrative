@@ -1,0 +1,787 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  DailyReport,
+  ReportImageWithUrl,
+  ReportTemplate,
+} from "@/types/database";
+import { Alert } from "@/components/ui/alert";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { FieldError, FieldLabel, Input, Textarea } from "@/components/ui/input";
+import {
+  ImageUploader,
+  type QueuedImageItem,
+} from "@/components/reports/image-uploader";
+
+interface ReportWorkspaceProps {
+  initialReport: DailyReport | null;
+  initialImages: ReportImageWithUrl[];
+  templates: ReportTemplate[];
+}
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function uploadImageWithProgress(
+  reportId: string,
+  file: File,
+  caption: string,
+  onProgress: (percent: number) => void
+): Promise<ReportImageWithUrl> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/reports/${reportId}/images`);
+
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
+        onProgress(pct);
+      }
+    });
+
+    xhr.addEventListener("load", () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.image) {
+          onProgress(100);
+          resolve(parsed.image as ReportImageWithUrl);
+        } else {
+          reject(new Error(parsed.error || "Image upload failed."));
+        }
+      } catch {
+        reject(new Error("Unexpected response from image upload."));
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(new Error("Network error while uploading image."));
+    });
+
+    const formData = new FormData();
+    formData.append("file", file);
+    if (caption.trim()) {
+      formData.append("caption", caption.trim());
+    }
+    xhr.send(formData);
+  });
+}
+
+export function ReportWorkspace({
+  initialReport,
+  initialImages,
+  templates,
+}: ReportWorkspaceProps) {
+  const router = useRouter();
+  const defaultTemplateId = useMemo(() => {
+    const def = templates.find((t) => t.is_default) ?? templates[0];
+    return def ? def.id : "";
+  }, [templates]);
+
+  const [reportId, setReportId] = useState<string | null>(
+    initialReport?.id ?? null
+  );
+  const [status, setStatus] = useState<DailyReport["status"]>(
+    initialReport?.status ?? "draft"
+  );
+  const [reportDate, setReportDate] = useState(
+    initialReport?.report_date ?? getTodayIsoDate()
+  );
+  const [templateId, setTemplateId] = useState(
+    initialReport?.template_id ?? defaultTemplateId
+  );
+  const [activities, setActivities] = useState(initialReport?.activities ?? "");
+  const [toolsUsed, setToolsUsed] = useState(initialReport?.tools_used ?? "");
+  const [problemsEncountered, setProblemsEncountered] = useState(
+    initialReport?.problems_encountered ?? ""
+  );
+  const [learnings, setLearnings] = useState(initialReport?.learnings ?? "");
+  const [observations, setObservations] = useState(
+    initialReport?.observations ?? ""
+  );
+
+  const [uploadedImages, setUploadedImages] =
+    useState<ReportImageWithUrl[]>(initialImages);
+  const [queuedImages, setQueuedImages] = useState<QueuedImageItem[]>([]);
+
+  const [isDirty, setIsDirty] = useState(false);
+  const [saveState, setSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [deleting, setDeleting] = useState(false);
+
+  const saveInFlightRef = useRef(false);
+  const queuedImagesRef = useRef<QueuedImageItem[]>([]);
+
+  useEffect(() => {
+    queuedImagesRef.current = queuedImages;
+  }, [queuedImages]);
+
+  const selectedTemplate = useMemo(
+    () => templates.find((t) => t.id === templateId) ?? null,
+    [templates, templateId]
+  );
+
+  const hasUnsavedWork = isDirty || queuedImages.length > 0;
+
+  // Warn before closing/reloading tab with unsaved work
+  useEffect(() => {
+    if (!hasUnsavedWork) return;
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedWork]);
+
+  // Revoke object URLs on unmount
+  useEffect(() => {
+    return () => {
+      for (const item of queuedImagesRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, []);
+
+  const uploadSingleQueuedItem = useCallback(
+    async (targetReportId: string, item: QueuedImageItem) => {
+      setQueuedImages((prev) =>
+        prev.map((q) =>
+          q.localId === item.localId
+            ? { ...q, status: "uploading", progress: 5, error: undefined }
+            : q
+        )
+      );
+
+      try {
+        const saved = await uploadImageWithProgress(
+          targetReportId,
+          item.file,
+          item.caption,
+          (pct) => {
+            setQueuedImages((prev) =>
+              prev.map((q) =>
+                q.localId === item.localId ? { ...q, progress: pct } : q
+              )
+            );
+          }
+        );
+
+        URL.revokeObjectURL(item.previewUrl);
+        setQueuedImages((prev) =>
+          prev.filter((q) => q.localId !== item.localId)
+        );
+        setUploadedImages((prev) => [...prev, saved]);
+        return true;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Upload failed.";
+        setQueuedImages((prev) =>
+          prev.map((q) =>
+            q.localId === item.localId
+              ? { ...q, status: "error", progress: 0, error: message }
+              : q
+          )
+        );
+        return false;
+      }
+    },
+    []
+  );
+
+  const flushQueuedImages = useCallback(
+    async (targetReportId: string) => {
+      const pending = [...queuedImagesRef.current];
+      for (const item of pending) {
+        await uploadSingleQueuedItem(targetReportId, item);
+      }
+    },
+    [uploadSingleQueuedItem]
+  );
+
+  const persistReport = useCallback(
+    async (mode: "auto" | "manual") => {
+      if (saveInFlightRef.current) return;
+      saveInFlightRef.current = true;
+      setSaveState("saving");
+      setError(null);
+      setFieldErrors({});
+
+      const payload = {
+        report_date: reportDate,
+        activities,
+        tools_used: toolsUsed,
+        problems_encountered: problemsEncountered,
+        learnings,
+        observations,
+        template_id: templateId || null,
+      };
+
+      try {
+        if (!reportId) {
+          const response = await fetch("/api/reports", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json();
+
+          if (!response.ok || !data.report) {
+            setSaveState("error");
+            setError(data.error ?? "Unable to save daily report.");
+            if (data.fieldErrors) setFieldErrors(data.fieldErrors);
+            return;
+          }
+
+          const created = data.report as DailyReport;
+          setReportId(created.id);
+          setStatus(created.status);
+          setIsDirty(false);
+          setLastSavedAt(
+            new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          );
+
+          if (queuedImagesRef.current.length > 0) {
+            await flushQueuedImages(created.id);
+          }
+
+          setSaveState("saved");
+          if (mode === "manual") {
+            router.replace(`/reports/${created.id}`);
+          }
+          router.refresh();
+          return;
+        }
+
+        const response = await fetch(`/api/reports/${reportId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.report) {
+          setSaveState("error");
+          setError(data.error ?? "Unable to save report changes.");
+          if (data.fieldErrors) setFieldErrors(data.fieldErrors);
+          return;
+        }
+
+        setIsDirty(false);
+        setLastSavedAt(
+          new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        );
+
+        if (queuedImagesRef.current.length > 0) {
+          await flushQueuedImages(reportId);
+        }
+
+        setSaveState("saved");
+      } catch {
+        setSaveState("error");
+        setError("Network error while saving your report.");
+      } finally {
+        saveInFlightRef.current = false;
+      }
+    },
+    [
+      activities,
+      flushQueuedImages,
+      learnings,
+      observations,
+      problemsEncountered,
+      reportDate,
+      reportId,
+      router,
+      templateId,
+      toolsUsed,
+    ]
+  );
+
+  // Debounced auto-save for existing saved reports
+  useEffect(() => {
+    if (!reportId || !isDirty) return;
+    const timer = window.setTimeout(() => {
+      void persistReport("auto");
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [
+    reportId,
+    isDirty,
+    reportDate,
+    templateId,
+    activities,
+    toolsUsed,
+    problemsEncountered,
+    learnings,
+    observations,
+    persistReport,
+  ]);
+
+  function handleQueueFiles(files: File[]) {
+    const newItems: QueuedImageItem[] = files.map((file) => ({
+      localId: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+      caption: "",
+      progress: 0,
+      status: "queued",
+    }));
+
+    setQueuedImages((prev) => [...prev, ...newItems]);
+
+    // If the report already exists in Supabase, start uploading immediately!
+    if (reportId) {
+      void (async () => {
+        for (const item of newItems) {
+          await uploadSingleQueuedItem(reportId, item);
+        }
+      })();
+    }
+  }
+
+  function handleUpdateQueuedCaption(localId: string, caption: string) {
+    setQueuedImages((prev) =>
+      prev.map((q) => (q.localId === localId ? { ...q, caption } : q))
+    );
+  }
+
+  function handleRemoveQueued(localId: string) {
+    setQueuedImages((prev) => {
+      const target = prev.find((q) => q.localId === localId);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((q) => q.localId !== localId);
+    });
+  }
+
+  function handleMoveQueued(localId: string, direction: "up" | "down") {
+    setQueuedImages((prev) => {
+      const idx = prev.findIndex((q) => q.localId === localId);
+      if (idx === -1) return prev;
+      const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+  }
+
+  async function handleUpdateUploadedCaption(imageId: string, caption: string) {
+    if (!reportId) return;
+    setError(null);
+    const response = await fetch(`/api/reports/${reportId}/images/${imageId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ caption }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setError(data.error ?? "Failed to update image caption.");
+      return;
+    }
+    setUploadedImages((prev) =>
+      prev.map((img) => (img.id === imageId ? { ...img, caption } : img))
+    );
+  }
+
+  async function handleRemoveUploaded(imageId: string) {
+    if (!reportId) return;
+    setError(null);
+    const response = await fetch(`/api/reports/${reportId}/images/${imageId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setError(data.error ?? "Failed to remove image.");
+      return;
+    }
+    setUploadedImages((prev) => prev.filter((img) => img.id !== imageId));
+  }
+
+  async function handleReorderUploaded(orderedIds: string[]) {
+    if (!reportId) return;
+    const previous = uploadedImages;
+    const byId = new Map(previous.map((img) => [img.id, img]));
+    const reordered = orderedIds
+      .map((id, idx) => {
+        const item = byId.get(id);
+        return item ? { ...item, sort_order: idx } : null;
+      })
+      .filter((x): x is ReportImageWithUrl => x !== null);
+
+    setUploadedImages(reordered);
+
+    const response = await fetch(`/api/reports/${reportId}/images/reorder`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderedIds }),
+    });
+
+    if (!response.ok) {
+      setUploadedImages(previous);
+      setError("Failed to save new image order.");
+    }
+  }
+
+  async function handleDeleteReport() {
+    if (!reportId) return;
+    if (
+      !window.confirm(
+        "Delete this daily report draft and all of its uploaded activity photos?"
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/reports/${reportId}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data.error ?? "Failed to delete report.");
+        return;
+      }
+      setIsDirty(false);
+      router.push("/dashboard");
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header Bar */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/dashboard"
+              className="text-xs font-medium text-slate-500 hover:text-slate-900"
+            >
+              ← Back to Dashboard
+            </Link>
+            <StatusBadge status={status} />
+          </div>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
+            {reportId ? "Daily Report Workspace" : "New Daily Report"}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Write naturally in your own words. Upload activity photos, pick a
+            reusable template, and save your draft.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs text-slate-500" aria-live="polite">
+            {saveState === "saving"
+              ? "Saving..."
+              : isDirty
+                ? "Unsaved changes"
+                : lastSavedAt
+                  ? `Saved at ${lastSavedAt}`
+                  : reportId
+                    ? "Draft loaded"
+                    : "Not saved yet"}
+          </span>
+          {reportId && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              onClick={handleDeleteReport}
+              className="text-red-600 hover:bg-red-50"
+            >
+              {deleting ? "Deleting..." : "Delete Draft"}
+            </Button>
+          )}
+          <Button
+            onClick={() => void persistReport("manual")}
+            disabled={saveState === "saving"}
+          >
+            {saveState === "saving"
+              ? "Saving..."
+              : reportId
+                ? "Save Changes"
+                : "Save Draft"}
+          </Button>
+        </div>
+      </div>
+
+      {error && <Alert variant="error">{error}</Alert>}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Main Column: Activity Inputs + Photos */}
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Daily Activity Log</CardTitle>
+              <CardDescription>
+                Capture what you did today in plain, natural language — formal
+                academic narrative formatting will be handled in a later phase.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <FieldLabel htmlFor="workspace_report_date">
+                    Report Date
+                  </FieldLabel>
+                  <Input
+                    id="workspace_report_date"
+                    type="date"
+                    required
+                    value={reportDate}
+                    onChange={(e) => {
+                      setReportDate(e.target.value);
+                      setIsDirty(true);
+                    }}
+                  />
+                  <FieldError message={fieldErrors.report_date?.[0]} />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <FieldLabel htmlFor="workspace_template">
+                      Report Template
+                    </FieldLabel>
+                    <Link
+                      href="/templates"
+                      className="text-xs font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
+                    >
+                      Manage templates
+                    </Link>
+                  </div>
+                  <select
+                    id="workspace_template"
+                    value={templateId}
+                    onChange={(e) => {
+                      setTemplateId(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  >
+                    <option value="">No template selected</option>
+                    {templates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                        {tpl.is_default ? " (Default)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError message={fieldErrors.template_id?.[0]} />
+                </div>
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="workspace_activities">
+                  Activities Performed
+                </FieldLabel>
+                <Textarea
+                  id="workspace_activities"
+                  rows={5}
+                  placeholder="What did you work on today? Feel free to write in casual notes or bullet points..."
+                  value={activities}
+                  onChange={(e) => {
+                    setActivities(e.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+                <FieldError message={fieldErrors.activities?.[0]} />
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="workspace_tools">
+                  Tools and Equipment Used
+                </FieldLabel>
+                <Textarea
+                  id="workspace_tools"
+                  rows={3}
+                  placeholder="Software, hardware, machines, spreadsheets, frameworks, or instruments you used..."
+                  value={toolsUsed}
+                  onChange={(e) => {
+                    setToolsUsed(e.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+                <FieldError message={fieldErrors.tools_used?.[0]} />
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="workspace_problems">
+                  Problems Encountered
+                </FieldLabel>
+                <Textarea
+                  id="workspace_problems"
+                  rows={3}
+                  placeholder="Any blockers, bugs, errors, or challenges you ran into and how you handled them..."
+                  value={problemsEncountered}
+                  onChange={(e) => {
+                    setProblemsEncountered(e.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+                <FieldError message={fieldErrors.problems_encountered?.[0]} />
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="workspace_learnings">
+                  Skills and Knowledge Learned
+                </FieldLabel>
+                <Textarea
+                  id="workspace_learnings"
+                  rows={3}
+                  placeholder="New techniques, workflows, or concepts you picked up today..."
+                  value={learnings}
+                  onChange={(e) => {
+                    setLearnings(e.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+                <FieldError message={fieldErrors.learnings?.[0]} />
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="workspace_observations">
+                  Additional Observations
+                </FieldLabel>
+                <Textarea
+                  id="workspace_observations"
+                  rows={3}
+                  placeholder="Anything else notable about the workplace, team process, or next steps..."
+                  value={observations}
+                  onChange={(e) => {
+                    setObservations(e.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+                <FieldError message={fieldErrors.observations?.[0]} />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Activity Pictures</CardTitle>
+              <CardDescription>
+                Upload photos of your daily OJT work. Images are kept in private
+                Supabase Storage and linked strictly to this report.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ImageUploader
+                reportId={reportId}
+                uploadedImages={uploadedImages}
+                queuedImages={queuedImages}
+                onQueueFiles={handleQueueFiles}
+                onUpdateQueuedCaption={handleUpdateQueuedCaption}
+                onRemoveQueued={handleRemoveQueued}
+                onMoveQueued={handleMoveQueued}
+                onUpdateUploadedCaption={handleUpdateUploadedCaption}
+                onRemoveUploaded={handleRemoveUploaded}
+                onReorderUploaded={handleReorderUploaded}
+                disabled={saveState === "saving"}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Side Column: Selected Template Structure */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Selected Template Outline</CardTitle>
+              <CardDescription>
+                {selectedTemplate
+                  ? selectedTemplate.name
+                  : "Pick a template to structure your report sections."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {selectedTemplate ? (
+                <>
+                  {selectedTemplate.description && (
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      {selectedTemplate.description}
+                    </p>
+                  )}
+
+                  <ol className="space-y-2.5">
+                    {selectedTemplate.sections.map((section, idx) => (
+                      <li
+                        key={section.id}
+                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-slate-900">
+                            {idx + 1}. {section.heading}
+                          </p>
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">
+                            {section.formatting.bodyStyle}
+                          </span>
+                        </div>
+                        {section.description && (
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                            {section.description}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-[11px] text-slate-600">
+                    <p className="font-medium text-slate-700">Formatting</p>
+                    <p className="mt-1">
+                      Headings: {selectedTemplate.formatting.headingCase} ·
+                      Numbering: {selectedTemplate.formatting.numberingStyle}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  No template selected. Choose one above or create a custom
+                  template in{" "}
+                  <Link
+                    href="/templates"
+                    className="font-medium text-slate-900 underline"
+                  >
+                    Templates
+                  </Link>
+                  .
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

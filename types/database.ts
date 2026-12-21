@@ -1,5 +1,40 @@
 export type ReportStatus = "draft" | "generated" | "approved";
 
+export type SectionHeadingStyle = "title" | "section" | "numbered";
+export type SectionBodyStyle = "paragraph" | "bullets";
+export type TemplateHeadingCase = "title" | "uppercase" | "sentence";
+export type TemplateNumberingStyle = "none" | "numeric" | "roman";
+
+export type TemplateSectionFormatting = {
+  headingStyle: SectionHeadingStyle;
+  bodyStyle: SectionBodyStyle;
+  toneHint: string;
+  required: boolean;
+};
+
+export type TemplateSection = {
+  id: string;
+  heading: string;
+  description: string;
+  formatting: TemplateSectionFormatting;
+};
+
+export type TemplateFormatting = {
+  headingCase: TemplateHeadingCase;
+  numberingStyle: TemplateNumberingStyle;
+  includeDateHeader: boolean;
+  includeStudentHeader: boolean;
+  includePhotoAppendix: boolean;
+};
+
+export type TemplateSnapshot = {
+  id: string;
+  name: string;
+  description: string;
+  sections: TemplateSection[];
+  formatting: TemplateFormatting;
+};
+
 export type Profile = {
   id: string;
   full_name: string;
@@ -49,14 +84,51 @@ export type ProfileUpdate = {
   updated_at?: string;
 };
 
+export type ReportTemplate = {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string;
+  sections: TemplateSection[];
+  formatting: TemplateFormatting;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReportTemplateInsert = {
+  id?: string;
+  user_id: string;
+  name: string;
+  description?: string;
+  sections: TemplateSection[];
+  formatting: TemplateFormatting;
+  is_default?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type ReportTemplateUpdate = {
+  name?: string;
+  description?: string;
+  sections?: TemplateSection[];
+  formatting?: TemplateFormatting;
+  is_default?: boolean;
+  updated_at?: string;
+};
+
 export type DailyReport = {
   id: string;
   user_id: string;
   report_date: string;
   status: ReportStatus;
   activities: string;
+  tools_used: string;
+  problems_encountered: string;
   observations: string;
   learnings: string;
+  template_id: string | null;
+  template_snapshot: TemplateSnapshot | null;
   generated_narrative: string | null;
   approved_narrative: string | null;
   approved_at: string | null;
@@ -70,8 +142,12 @@ export type DailyReportInsert = {
   report_date: string;
   status?: ReportStatus;
   activities?: string;
+  tools_used?: string;
+  problems_encountered?: string;
   observations?: string;
   learnings?: string;
+  template_id?: string | null;
+  template_snapshot?: TemplateSnapshot | null;
   generated_narrative?: string | null;
   approved_narrative?: string | null;
   approved_at?: string | null;
@@ -83,12 +159,60 @@ export type DailyReportUpdate = {
   report_date?: string;
   status?: ReportStatus;
   activities?: string;
+  tools_used?: string;
+  problems_encountered?: string;
   observations?: string;
   learnings?: string;
+  template_id?: string | null;
+  template_snapshot?: TemplateSnapshot | null;
   generated_narrative?: string | null;
   approved_narrative?: string | null;
   approved_at?: string | null;
   updated_at?: string;
+};
+
+export type ReportImage = {
+  id: string;
+  report_id: string;
+  user_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  caption: string;
+  sort_order: number;
+  ai_observation: string | null;
+  ai_observation_verified: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReportImageInsert = {
+  id?: string;
+  report_id: string;
+  user_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  caption?: string;
+  sort_order?: number;
+  ai_observation?: string | null;
+  ai_observation_verified?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type ReportImageUpdate = {
+  caption?: string;
+  sort_order?: number;
+  ai_observation?: string | null;
+  ai_observation_verified?: boolean;
+  updated_at?: string;
+};
+
+export type ReportImageWithUrl = ReportImage & {
+  signed_url: string | null;
 };
 
 export type Database = {
@@ -100,6 +224,20 @@ export type Database = {
         Update: ProfileUpdate;
         Relationships: [];
       };
+      report_templates: {
+        Row: ReportTemplate;
+        Insert: ReportTemplateInsert;
+        Update: ReportTemplateUpdate;
+        Relationships: [
+          {
+            foreignKeyName: "report_templates_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       daily_reports: {
         Row: DailyReport;
         Insert: DailyReportInsert;
@@ -107,6 +245,34 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "daily_reports_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "daily_reports_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "report_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_images: {
+        Row: ReportImage;
+        Insert: ReportImageInsert;
+        Update: ReportImageUpdate;
+        Relationships: [
+          {
+            foreignKeyName: "report_images_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "daily_reports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_images_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
