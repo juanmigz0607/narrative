@@ -46,7 +46,12 @@ Follow EVERY rule strictly:
 6. NEVER assume that an object visible in a photograph was used by the student unless the student explicitly confirmed it.
 7. Flag missing information in "missing_information_flags" rather than guessing or fabricating values.
 8. Clearly separate unconfirmed visual observations ("image_observations" with confirmed_by_student: false) from confirmed activities ("activities").
-9. Return ONLY a valid JSON object matching this exact schema:
+9. Format each output field to fit an OJT Daily Narrative Report template cleanly:
+   - "activities": concise, crisp task titles/items for the template's Activity column.
+   - "narrative" (for the "Narrative / Description of Work Done" column): be direct, concrete, and task-focused (2–3 clear first-person sentences describing the exact work performed and any tasks or issues handled). Do NOT repeat the report date or shift time at the start (those are already in separate template fields) and do NOT pad with general reflections that belong in "daily_insights".
+   - "daily_insights" (for the "Daily Insights and Learning" section): write a natural, genuine first-person reflective paragraph of 5–6 sentences (100–200 words; minimum 100 words) that sounds like a real college OJT student writing in clear, simple, everyday English—polite and well-written, NOT overly deep, stiff, or AI-sounding. Avoid robotic or fancy words like "navigated", "fostered", "pivotal", "paramount", "underscored", "delved", "endeavors", "trajectory", "honed", "bolstered", "multifaceted", "testament", "facilitated", "instrumental", or stiff transitions like "Furthermore" / "Moreover". Ground every sentence strictly in the student's stated activities, problems encountered, learnings, and observations—sharing honestly what the day was like, what felt challenging at first, what practical lesson they picked up, and how it helps them feel more ready for their next OJT days—without inventing any unstated facts, tools, people, or tasks.
+   - "suggested_photo_captions": for EVERY photo in "uploaded_photos", write 1 short, concise first-person experience sentence (8–16 words, max 100 characters) describing the student's actual OJT work/experience from their confirmed activities (e.g., "I handled front desk inquiries and processed tasks in the company system."). Do NOT describe clothing/appearance in third person and do NOT invent unstated tasks.
+10. Return ONLY a valid JSON object matching this exact schema:
 {
   "activities": string[],
   "time": string | null,
@@ -246,6 +251,9 @@ export class GeminiNarrativeProvider implements NarrativeProvider {
           description: s.description,
           bodyStyle: s.formatting.bodyStyle,
         })) ?? [],
+      ...(request.docxTemplateContext
+        ? { uploaded_docx_template: request.docxTemplateContext }
+        : {}),
       uploaded_photos: request.images.map((img) => ({
         image_id: img.id,
         student_caption: img.caption || null,

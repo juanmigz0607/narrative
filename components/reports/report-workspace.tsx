@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DailyReport,
+  Profile,
   ReportImageWithUrl,
   ReportTemplate,
 } from "@/types/database";
@@ -24,11 +25,13 @@ import {
   type QueuedImageItem,
 } from "@/components/reports/image-uploader";
 import { NarrativeAndExportPanel } from "@/components/reports/narrative-and-export-panel";
+import { composeWorkTime, parseWorkTimeRange } from "@/lib/utils/format";
 
 interface ReportWorkspaceProps {
   initialReport: DailyReport | null;
   initialImages: ReportImageWithUrl[];
   templates: ReportTemplate[];
+  profile?: Profile | null;
 }
 
 function getTodayIsoDate(): string {
@@ -87,6 +90,7 @@ export function ReportWorkspace({
   initialReport,
   initialImages,
   templates,
+  profile = null,
 }: ReportWorkspaceProps) {
   const router = useRouter();
   const defaultTemplateId = useMemo(() => {
@@ -106,7 +110,13 @@ export function ReportWorkspace({
   const [templateId, setTemplateId] = useState(
     initialReport?.template_id ?? defaultTemplateId
   );
+  const initialParsedTime = useMemo(
+    () => parseWorkTimeRange(initialReport?.work_time),
+    [initialReport?.work_time]
+  );
   const [activities, setActivities] = useState(initialReport?.activities ?? "");
+  const [timeIn, setTimeIn] = useState(initialParsedTime.timeIn);
+  const [timeOut, setTimeOut] = useState(initialParsedTime.timeOut);
   const [workTime, setWorkTime] = useState(initialReport?.work_time ?? "");
   const [toolsUsed, setToolsUsed] = useState(initialReport?.tools_used ?? "");
   const [problemsEncountered, setProblemsEncountered] = useState(
@@ -557,7 +567,7 @@ export function ReportWorkspace({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="workspace_report_date">
                     Report Date
@@ -573,23 +583,6 @@ export function ReportWorkspace({
                     }}
                   />
                   <FieldError message={fieldErrors.report_date?.[0]} />
-                </div>
-
-                <div>
-                  <FieldLabel htmlFor="workspace_work_time">
-                    Time (Optional)
-                  </FieldLabel>
-                  <Input
-                    id="workspace_work_time"
-                    type="text"
-                    placeholder="e.g., 8:00 AM - 5:00 PM"
-                    value={workTime}
-                    onChange={(e) => {
-                      setWorkTime(e.target.value);
-                      setIsDirty(true);
-                    }}
-                  />
-                  <FieldError message={fieldErrors.work_time?.[0]} />
                 </div>
 
                 <div>
@@ -623,6 +616,48 @@ export function ReportWorkspace({
                     ))}
                   </select>
                   <FieldError message={fieldErrors.template_id?.[0]} />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <FieldLabel htmlFor="workspace_time_in">Time In</FieldLabel>
+                  <Input
+                    id="workspace_time_in"
+                    type="time"
+                    value={timeIn}
+                    onChange={(e) => {
+                      const nextIn = e.target.value;
+                      setTimeIn(nextIn);
+                      setWorkTime(composeWorkTime(nextIn, timeOut));
+                      setIsDirty(true);
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="workspace_time_out">
+                      Time Out
+                    </FieldLabel>
+                    {workTime && (
+                      <span className="rounded-full border border-blue-100 bg-[#EEF4FF] px-2 py-0.5 text-[10px] font-semibold text-[#1D63ED]">
+                        {workTime}
+                      </span>
+                    )}
+                  </div>
+                  <Input
+                    id="workspace_time_out"
+                    type="time"
+                    value={timeOut}
+                    onChange={(e) => {
+                      const nextOut = e.target.value;
+                      setTimeOut(nextOut);
+                      setWorkTime(composeWorkTime(timeIn, nextOut));
+                      setIsDirty(true);
+                    }}
+                  />
+                  <FieldError message={fieldErrors.work_time?.[0]} />
                 </div>
               </div>
 
@@ -741,6 +776,12 @@ export function ReportWorkspace({
           <NarrativeAndExportPanel
             reportId={reportId}
             status={status}
+            reportDate={reportDate}
+            profile={profile}
+            fallbackWorkTime={workTime}
+            fallbackActivities={activities}
+            fallbackToolsUsed={toolsUsed}
+            fallbackLearnings={learnings || observations}
             initialStructured={initialReport?.generated_structured ?? null}
             selectedTemplate={selectedTemplate}
             uploadedImages={uploadedImages}

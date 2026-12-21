@@ -117,9 +117,14 @@ export const photoAreaMappingSchema = z.discriminatedUnion("kind", [
 
 export const docxFieldMappingSchema = z.object({
   student_name: fieldTargetSchema.nullable().optional(),
+  student_number: fieldTargetSchema.nullable().optional(),
+  school: fieldTargetSchema.nullable().optional(),
   course_section: fieldTargetSchema.nullable().optional(),
+  year_level: fieldTargetSchema.nullable().optional(),
+  section: fieldTargetSchema.nullable().optional(),
   company_name: fieldTargetSchema.nullable().optional(),
   company_address: fieldTargetSchema.nullable().optional(),
+  department: fieldTargetSchema.nullable().optional(),
   report_date: fieldTargetSchema.nullable().optional(),
   company_supervisor: fieldTargetSchema.nullable().optional(),
   daily_log_table: dailyLogTableMappingSchema.nullable().optional(),

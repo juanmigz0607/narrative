@@ -39,6 +39,20 @@ export interface VisionProvider {
   analyzeImages(request: VisionAnalysisRequest): Promise<VisionAnalysisResult>;
 }
 
+export interface DocxTemplatePromptContext {
+  templateName: string;
+  sourceFileName: string | null;
+  dailyLogColumns: {
+    timeHeader?: string | null;
+    activityHeader?: string | null;
+    toolsHeader?: string | null;
+    narrativeHeader?: string | null;
+  } | null;
+  hasDailyInsightsSection: boolean;
+  hasPhotoSection: boolean;
+  sectionHeadings: string[];
+}
+
 export interface NarrativeGenerationRequest {
   report: Pick<
     DailyReport,
@@ -64,6 +78,7 @@ export interface NarrativeGenerationRequest {
     | "supervisor_name"
   > | null;
   template: TemplateSnapshot | null;
+  docxTemplateContext?: DocxTemplatePromptContext | null;
   images: Array<{
     id: string;
     file_name: string;

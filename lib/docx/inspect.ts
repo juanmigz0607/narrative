@@ -2,11 +2,11 @@ import crypto from "node:crypto";
 import JSZip from "jszip";
 import { DOMParser, type Element } from "@xmldom/xmldom";
 import type {
-  DocxFieldMapping,
   DocxParagraphPreview,
   DocxStructurePreview,
   DocxTablePreview,
 } from "@/lib/docx/types";
+export { suggestInitialFieldMapping } from "./auto-map.ts";
 
 const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
@@ -131,7 +131,7 @@ export async function inspectDocxBuffer(bytes: Uint8Array): Promise<{
       rowCount: gridRows.length,
       colCount,
       headerRow: gridRows[0] ?? [],
-      sampleRows: gridRows.slice(1, 5),
+      sampleRows: gridRows.slice(1, 20),
     });
   });
 
@@ -158,151 +158,4 @@ export async function inspectDocxBuffer(bytes: Uint8Array): Promise<{
       warnings,
     },
   };
-}
-
-function findCellByLabel(
-  tables: DocxTablePreview[],
-  pattern: RegExp
-): { tableIndex: number; rowIndex: number; colIndex: number; prefixLabel?: string } | null {
-  for (const tbl of tables) {
-    const allRows = [tbl.headerRow, ...tbl.sampleRows];
-    for (let r = 0; r < allRows.length; r += 1) {
-      const row = allRows[r];
-      for (let c = 0; c < row.length; c += 1) {
-        const cellText = row[c] ?? "";
-        if (pattern.test(cellText)) {
-          // If the next cell in the same row exists and looks like a value cell, map to next cell
-          if (c + 1 < row.length && cellText.trim().endsWith(":")) {
-            return { tableIndex: tbl.index, rowIndex: r, colIndex: c + 1 };
-          }
-          const colonIdx = cellText.indexOf(":");
-          if (colonIdx > 0) {
-            return {
-              tableIndex: tbl.index,
-              rowIndex: r,
-              colIndex: c,
-              prefixLabel: cellText.slice(0, colonIdx + 1) + " ",
-            };
-          }
-          if (c + 1 < row.length) {
-            return { tableIndex: tbl.index, rowIndex: r, colIndex: c + 1 };
-          }
-        }
-      }
-    }
-  }
-  return null;
-}
-
-function findParagraphByLabel(
-  paragraphs: DocxParagraphPreview[],
-  pattern: RegExp
-): { paragraphIndex: number; prefixLabel?: string } | null {
-  for (const p of paragraphs) {
-    if (pattern.test(p.text)) {
-      const colonIdx = p.text.indexOf(":");
-      if (colonIdx > 0) {
-        return {
-          paragraphIndex: p.index,
-          prefixLabel: p.text.slice(0, colonIdx + 1) + " ",
-        };
-      }
-      return { paragraphIndex: p.index };
-    }
-  }
-  return null;
-}
-
-/**
- * Produces a best-effort initial field mapping suggestion from extracted DOCX structure.
- * Users can inspect and refine every mapped target before saving.
- */
-export function suggestInitialFieldMapping(
-  structure: DocxStructurePreview
-): DocxFieldMapping {
-  const mapping: DocxFieldMapping = {};
-
-  const mapSimpleField = (
-    key:
-      | "student_name"
-      | "course_section"
-      | "company_name"
-      | "company_address"
-      | "report_date"
-      | "company_supervisor",
-    pattern: RegExp
-  ) => {
-    const cell = findCellByLabel(structure.tables, pattern);
-    if (cell) {
-      mapping[key] = { kind: "table_cell", ...cell };
-      return;
-    }
-    const para = findParagraphByLabel(structure.paragraphs, pattern);
-    if (para) {
-      mapping[key] = { kind: "paragraph", ...para };
-    }
-  };
-
-  mapSimpleField("student_name", /\b(student\s*name|trainee\s*name|name\s*of\s*student)\b/i);
-  mapSimpleField("course_section", /\b(course|program|section|year\s*(&|and)\s*section)\b/i);
-  mapSimpleField("company_name", /\b(company\s*name|host\s*training|organization|agency)\b/i);
-  mapSimpleField("company_address", /\b(company\s*address|office\s*address|address)\b/i);
-  mapSimpleField("report_date", /\b(report\s*date|date)\b/i);
-  mapSimpleField("company_supervisor", /\b(supervisor|mentor|immediate\s*head)\b/i);
-
-  // Detect Daily Log table by header keywords
-  for (const tbl of structure.tables) {
-    const headers = tbl.headerRow.map((h) => h.toLowerCase());
-    const actCol = headers.findIndex((h) =>
-      /(activit|task|work\s*done|description)/i.test(h)
-    );
-    if (actCol >= 0) {
-      const timeCol = headers.findIndex((h) => /(time|hour|duration)/i.test(h));
-      const toolsCol = headers.findIndex((h) =>
-        /(tool|software|equipment)/i.test(h)
-      );
-      const narrativeCol = headers.findIndex(
-        (h, idx) =>
-          idx !== actCol &&
-          /(narrative|description|details|remarks|output)/i.test(h)
-      );
-      mapping.daily_log_table = {
-        tableIndex: tbl.index,
-        startRowIndex: 1,
-        activityCol: actCol,
-        timeCol: timeCol >= 0 ? timeCol : null,
-        toolsCol: toolsCol >= 0 ? toolsCol : null,
-        narrativeCol: narrativeCol >= 0 ? narrativeCol : null,
-      };
-      break;
-    }
-  }
-
-  // Detect Daily Insights / Learning paragraph
-  const insightsIdx = structure.paragraphs.findIndex((p) =>
-    /(insight|learning|reflection|key\s*takeaway)/i.test(p.text)
-  );
-  if (insightsIdx >= 0) {
-    const nextIdx =
-      insightsIdx + 1 < structure.paragraphs.length
-        ? insightsIdx + 1
-        : insightsIdx;
-    mapping.daily_insights = { kind: "paragraph", paragraphIndex: nextIdx };
-  }
-
-  // Detect Photo Documentation area
-  const photoHeadingIdx = structure.paragraphs.findIndex((p) =>
-    /(photo\s*documentation|picture|activity\s*photo|attachment)/i.test(p.text)
-  );
-  if (photoHeadingIdx >= 0) {
-    mapping.photo_area = {
-      kind: "paragraph_anchor",
-      paragraphIndex: photoHeadingIdx,
-      captionMode: "below_photo",
-      maxWidthInches: 2.8,
-      maxHeightInches: 2.0,
-    };
-  }
-
-  return mapping;
 }

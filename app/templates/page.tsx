@@ -45,7 +45,10 @@ export default async function TemplatesPage() {
           </p>
         </div>
 
-        <TemplateManager initialTemplates={templates} />
+        <TemplateManager
+          initialTemplates={templates}
+          profile={profile}
+        />
       </div>
     </AppShell>
   );

@@ -296,6 +296,56 @@ describe("Original DOCX OOXML preservation & population", () => {
     const rechecked = await inspectDocxBuffer(result.docxBuffer);
     assert.equal(rechecked.structure.tables.length, 3);
   });
+
+  it("automatically matches extended student profile details (student number, school, year, section, department)", () => {
+    const structure = {
+      paragraphs: [
+        { index: 0, text: "OJT Daily Narrative Report", styleId: "Title", hasDrawing: false },
+        { index: 1, text: "Juan Miguel M. Padre", styleId: null, hasDrawing: false },
+      ],
+      tables: [
+        {
+          index: 0,
+          rowCount: 7,
+          colCount: 2,
+          headerRow: ["Student Number:", ""],
+          sampleRows: [
+            ["School / University:", ""],
+            ["Course:", ""],
+            ["Year Level:", ""],
+            ["Section:", ""],
+            ["Department:", ""],
+            ["Company Name:", ""],
+          ],
+        },
+      ],
+      headerFiles: [],
+      footerFiles: [],
+      mediaFiles: [],
+      hasPageBreak: false,
+      warnings: [],
+    };
+
+    const mapping = suggestInitialFieldMapping(structure, {
+      full_name: "Juan Miguel M. Padre",
+      student_number: "230113923",
+      school: "BESTLINK COLLEGE OF THE PHILIPPINES",
+      course: "BSIT",
+      year_level: "4th year",
+      section: "42006",
+      department: "IT Operations",
+      company_name: "Acme Systems Inc.",
+    });
+
+    assert.deepEqual(mapping.student_name, { kind: "paragraph", paragraphIndex: 1 });
+    assert.deepEqual(mapping.student_number, { kind: "table_cell", tableIndex: 0, rowIndex: 0, colIndex: 1 });
+    assert.deepEqual(mapping.school, { kind: "table_cell", tableIndex: 0, rowIndex: 1, colIndex: 1 });
+    assert.deepEqual(mapping.course_section, { kind: "table_cell", tableIndex: 0, rowIndex: 2, colIndex: 1 });
+    assert.deepEqual(mapping.year_level, { kind: "table_cell", tableIndex: 0, rowIndex: 3, colIndex: 1 });
+    assert.deepEqual(mapping.section, { kind: "table_cell", tableIndex: 0, rowIndex: 4, colIndex: 1 });
+    assert.deepEqual(mapping.department, { kind: "table_cell", tableIndex: 0, rowIndex: 5, colIndex: 1 });
+    assert.deepEqual(mapping.company_name, { kind: "table_cell", tableIndex: 0, rowIndex: 6, colIndex: 1 });
+  });
 });
 
 describe("DeepSeek NarrativeProvider & VisionProvider", () => {

@@ -35,6 +35,7 @@ export default async function NewReportPage() {
         initialReport={null}
         initialImages={[]}
         templates={templates}
+        profile={profile}
       />
     </AppShell>
   );

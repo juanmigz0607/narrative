@@ -85,6 +85,7 @@ export default async function ReportDetailPage({
         initialReport={report}
         initialImages={images}
         templates={templates}
+        profile={profile}
       />
     </AppShell>
   );

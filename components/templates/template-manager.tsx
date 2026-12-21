@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type {
+  Profile,
   ReportTemplate,
   SectionBodyStyle,
   SectionHeadingStyle,
@@ -32,6 +33,7 @@ import {
 
 interface TemplateManagerProps {
   initialTemplates: ReportTemplate[];
+  profile: Profile | null;
 }
 
 function createEmptySection(index: number): TemplateSection {
@@ -48,7 +50,10 @@ function createEmptySection(index: number): TemplateSection {
   };
 }
 
-export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
+export function TemplateManager({
+  initialTemplates,
+  profile,
+}: TemplateManagerProps) {
   const router = useRouter();
   const [templates, setTemplates] =
     useState<ReportTemplate[]>(initialTemplates);
@@ -264,6 +269,7 @@ export function TemplateManager({ initialTemplates }: TemplateManagerProps) {
         <DocxMappingEditor
           key={activeTemplate.id}
           template={activeTemplate}
+          profile={profile}
           onSaved={(updated) => {
             setTemplates((prev) =>
               prev.map((t) => (t.id === updated.id ? updated : t))

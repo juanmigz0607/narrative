@@ -7,7 +7,10 @@ import {
   getNarrativeProvider,
   getVisionProvider,
 } from "@/lib/ai/registry";
-import type { ImageObservation } from "@/lib/ai/types";
+import type {
+  DocxTemplatePromptContext,
+  ImageObservation,
+} from "@/lib/ai/types";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -139,11 +142,71 @@ export async function POST(
       }
     }
 
+    // Load uploaded DOCX template structure (non-PII headings & table column headers only)
+    // so the generated output directly references the student's uploaded template layout.
+    let docxTemplateContext: DocxTemplatePromptContext | null = null;
+    if (report.template_id) {
+      const { data: linkedTemplate } = await supabase
+        .from("report_templates")
+        .select("name, source_docx_name, docx_structure, field_mapping")
+        .eq("id", report.template_id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (linkedTemplate) {
+        const structure = linkedTemplate.docx_structure;
+        const mapping = linkedTemplate.field_mapping;
+        const logCfg = mapping?.daily_log_table;
+        const logTable =
+          logCfg && structure
+            ? structure.tables.find((t) => t.index === logCfg.tableIndex)
+            : null;
+        const headerRow = logTable?.headerRow ?? [];
+
+        const sectionHeadings = (structure?.paragraphs ?? [])
+          .filter(
+            (p) =>
+              p.text.trim().length > 0 &&
+              p.text.trim().length <= 80 &&
+              !p.text.includes(":")
+          )
+          .map((p) => p.text.trim())
+          .slice(0, 8);
+
+        docxTemplateContext = {
+          templateName: linkedTemplate.name,
+          sourceFileName: linkedTemplate.source_docx_name,
+          dailyLogColumns: logCfg
+            ? {
+                timeHeader:
+                  logCfg.timeCol != null
+                    ? headerRow[logCfg.timeCol] ?? "Time"
+                    : null,
+                activityHeader: headerRow[logCfg.activityCol] ?? "Activity",
+                toolsHeader:
+                  logCfg.toolsCol != null
+                    ? headerRow[logCfg.toolsCol] ?? "Tools/Software Used"
+                    : null,
+                narrativeHeader:
+                  logCfg.narrativeCol != null
+                    ? headerRow[logCfg.narrativeCol] ??
+                      "Narrative / Description of Work Done"
+                    : null,
+              }
+            : null,
+          hasDailyInsightsSection: Boolean(mapping?.daily_insights),
+          hasPhotoSection: Boolean(mapping?.photo_area),
+          sectionHeadings,
+        };
+      }
+    }
+
     const narrativeProvider = getNarrativeProvider();
     const result = await narrativeProvider.generateNarrative({
       report,
       studentProfile: null,
       template: report.template_snapshot,
+      docxTemplateContext,
       images: reportImages.map((img) => ({
         id: img.id,
         file_name: img.file_name,

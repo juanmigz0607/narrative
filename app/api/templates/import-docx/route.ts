@@ -105,7 +105,20 @@ export async function POST(request: Request) {
       : `Imported original Word template (${fileName})`;
 
   const isDefault = isDefaultEntry === "true";
-  const suggestedMapping = suggestInitialFieldMapping(inspected.structure);
+
+  // Fetch existing student profile details so newly uploaded templates auto-match automatically
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select(
+      "full_name, student_number, school, course, year_level, section, company_name, company_address, department, supervisor_name"
+    )
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const suggestedMapping = suggestInitialFieldMapping(
+    inspected.structure,
+    profile
+  );
 
   if (isDefault) {
     await supabase

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { ReportTemplate } from "@/types/database";
+import type { Profile, ReportTemplate } from "@/types/database";
 import type {
   DailyLogTableMapping,
   DocxFieldMapping,
   FieldTarget,
   PhotoAreaMapping,
 } from "@/lib/docx/types";
+import { suggestInitialFieldMapping } from "@/lib/docx/auto-map";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -144,33 +145,87 @@ export function DocxImportCard({ onImported }: DocxImportCardProps) {
   );
 }
 
+type MappableTextFieldKey =
+  | "student_name"
+  | "student_number"
+  | "school"
+  | "course_section"
+  | "year_level"
+  | "section"
+  | "company_name"
+  | "company_address"
+  | "department"
+  | "report_date"
+  | "company_supervisor"
+  | "daily_insights";
+
 const MAPPABLE_TEXT_FIELDS: Array<{
-  key:
-    | "student_name"
-    | "course_section"
-    | "company_name"
-    | "company_address"
-    | "report_date"
-    | "company_supervisor"
-    | "daily_insights";
+  key: MappableTextFieldKey;
   label: string;
+  isProfileField?: boolean;
 }> = [
-  { key: "student_name", label: "Student Name" },
-  { key: "course_section", label: "Course & Section" },
-  { key: "company_name", label: "Company Name" },
-  { key: "company_address", label: "Company Address" },
+  { key: "student_name", label: "Student Name", isProfileField: true },
+  { key: "student_number", label: "Student Number", isProfileField: true },
+  { key: "school", label: "School / University", isProfileField: true },
+  { key: "course_section", label: "Course & Section", isProfileField: true },
+  { key: "year_level", label: "Year Level", isProfileField: true },
+  { key: "section", label: "Section", isProfileField: true },
+  { key: "company_name", label: "Company Name", isProfileField: true },
+  { key: "company_address", label: "Company Address", isProfileField: true },
+  { key: "department", label: "Department", isProfileField: true },
+  { key: "company_supervisor", label: "Company Supervisor", isProfileField: true },
   { key: "report_date", label: "Report Date" },
-  { key: "company_supervisor", label: "Company Supervisor" },
   { key: "daily_insights", label: "Daily Insights & Learning Paragraph" },
 ];
 
+function getProfilePreviewValue(
+  key: MappableTextFieldKey,
+  profile: Profile | null,
+  mapping: DocxFieldMapping
+): string | null {
+  if (!profile) return null;
+  switch (key) {
+    case "student_name":
+      return profile.full_name.trim() || null;
+    case "student_number":
+      return profile.student_number.trim() || null;
+    case "school":
+      return profile.school.trim() || null;
+    case "course_section": {
+      const courseVal = profile.course.trim();
+      const yearVal = mapping.year_level ? "" : profile.year_level.trim();
+      const sectionVal = mapping.section ? "" : profile.section.trim();
+      const parts = sectionVal
+        ? [courseVal, sectionVal].filter(Boolean)
+        : [courseVal, yearVal].filter(Boolean);
+      return parts.length > 0 ? parts.join(" - ") : null;
+    }
+    case "year_level":
+      return profile.year_level.trim() || null;
+    case "section":
+      return profile.section.trim() || null;
+    case "company_name":
+      return profile.company_name.trim() || null;
+    case "company_address":
+      return profile.company_address.trim() || null;
+    case "department":
+      return profile.department.trim() || null;
+    case "company_supervisor":
+      return profile.supervisor_name.trim() || null;
+    default:
+      return null;
+  }
+}
+
 interface DocxMappingEditorProps {
   template: ReportTemplate;
+  profile?: Profile | null;
   onSaved: (updated: ReportTemplate) => void;
 }
 
 export function DocxMappingEditor({
   template,
+  profile = null,
   onSaved,
 }: DocxMappingEditorProps) {
   const [mapping, setMapping] = useState<DocxFieldMapping>(
@@ -182,8 +237,21 @@ export function DocxMappingEditor({
 
   const structure = template.docx_structure;
 
+  function handleAutoMatchProfile() {
+    if (!structure) return;
+    const matched = suggestInitialFieldMapping(structure, profile);
+    setMapping(matched);
+    const matchedCount = MAPPABLE_TEXT_FIELDS.filter(
+      ({ key }) => Boolean(matched[key])
+    ).length;
+    setError(null);
+    setSuccess(
+      `Automatically matched ${matchedCount} field${matchedCount === 1 ? "" : "s"} using your template structure and existing profile details. Click "Save Field Mapping" to keep these changes.`
+    );
+  }
+
   function setTextField(
-    key: (typeof MAPPABLE_TEXT_FIELDS)[number]["key"],
+    key: MappableTextFieldKey,
     target: FieldTarget | null
   ) {
     setMapping((prev) => ({ ...prev, [key]: target }));
@@ -244,9 +312,21 @@ export function DocxMappingEditor({
               original preserved in private storage
             </CardDescription>
           </div>
-          <Button size="sm" onClick={handleSaveMapping} disabled={saving}>
-            {saving ? "Saving mapping..." : "Save Field Mapping"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {structure && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleAutoMatchProfile}
+                disabled={saving}
+              >
+                Auto-Match My Details
+              </Button>
+            )}
+            <Button size="sm" onClick={handleSaveMapping} disabled={saving}>
+              {saving ? "Saving mapping..." : "Save Field Mapping"}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -329,18 +409,37 @@ export function DocxMappingEditor({
             Header, Metadata &amp; Insights Field Mapping
           </p>
           <div className="space-y-2.5">
-            {MAPPABLE_TEXT_FIELDS.map(({ key, label }) => {
+            {MAPPABLE_TEXT_FIELDS.map(({ key, label, isProfileField }) => {
               const current = mapping[key] ?? null;
               const mode = current ? current.kind : "none";
+              const profileValue = isProfileField
+                ? getProfilePreviewValue(key, profile, mapping)
+                : null;
 
               return (
                 <div
                   key={key}
-                  className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 sm:grid-cols-12 sm:items-center"
+                  className="grid gap-2 rounded-xl border border-slate-200/80 bg-[#F8FAFF] p-3 sm:grid-cols-12 sm:items-center"
                 >
-                  <span className="text-xs font-medium text-slate-800 sm:col-span-3">
-                    {label}
-                  </span>
+                  <div className="min-w-0 sm:col-span-3">
+                    <span className="block text-xs font-medium text-slate-800">
+                      {label}
+                    </span>
+                    {isProfileField && (
+                      <span
+                        className={`mt-1 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          profileValue
+                            ? "border border-blue-100 bg-[#EEF4FF] text-[#1D63ED]"
+                            : "bg-slate-100 text-slate-400"
+                        }`}
+                        title={profileValue ?? "Not set in Profile Settings"}
+                      >
+                        {profileValue
+                          ? `Auto-fill: ${profileValue}`
+                          : "Not set in Profile Settings"}
+                      </span>
+                    )}
+                  </div>
 
                   <select
                     value={mode}

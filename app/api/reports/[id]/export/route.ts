@@ -6,10 +6,11 @@ import {
   buildReportStoragePath,
   createPrivateSignedUrl,
 } from "@/lib/supabase/storage";
-import { DOCX_MIME_TYPE } from "@/lib/docx/inspect";
+import { DOCX_MIME_TYPE, inspectDocxBuffer } from "@/lib/docx/inspect";
+import { suggestInitialFieldMapping } from "@/lib/docx/auto-map";
 import { populateOriginalDocx } from "@/lib/docx/populate";
 import { convertDocxBufferToPdf } from "@/lib/docx/pdf";
-import type { DocxPhotoInput } from "@/lib/docx/types";
+import type { DocxFieldMapping, DocxPhotoInput } from "@/lib/docx/types";
 import { formatReportDate } from "@/lib/utils/format";
 
 const UUID_REGEX =
@@ -42,9 +43,14 @@ export async function POST(
   }
 
   let format: "docx" | "pdf" = "docx";
+  let inlinePreview = false;
   try {
-    const body = (await request.json()) as { format?: string };
+    const body = (await request.json()) as {
+      format?: string;
+      inlinePreview?: boolean;
+    };
     if (body?.format === "pdf") format = "pdf";
+    inlinePreview = Boolean(body?.inlinePreview);
   } catch {
     // default docx
   }
@@ -124,8 +130,28 @@ export async function POST(
     ])
   );
 
+  const structured = report.generated_structured;
+
+  const shortenCaption = (text: string, maxLen = 100): string => {
+    const cleaned = text.replace(/\s+/g, " ").trim();
+    if (!cleaned) return "";
+    const firstSentence = cleaned.split(/(?<=[.!?])\s+/)[0] ?? cleaned;
+    if (firstSentence.length <= maxLen) return firstSentence;
+    return `${firstSentence.slice(0, maxLen - 1).trimEnd()}…`;
+  };
+
+  const toFirstPersonExperience = (activity: string): string => {
+    const clean = activity.replace(/^[•\-*]\s*/, "").replace(/\.+$/, "").trim();
+    if (!clean) return "";
+    const sentence = /^I\b/.test(clean)
+      ? `${clean}.`
+      : `I ${clean.charAt(0).toLowerCase()}${clean.slice(1)}.`;
+    return shortenCaption(sentence, 100);
+  };
+
   const photos: DocxPhotoInput[] = [];
-  for (const img of images ?? []) {
+  for (let idx = 0; idx < (images ?? []).length; idx += 1) {
+    const img = (images ?? [])[idx];
     const { data: blob } = await supabase.storage
       .from(PRIVATE_STORAGE_BUCKETS.REPORT_IMAGES)
       .download(img.storage_path);
@@ -135,27 +161,87 @@ export async function POST(
       img.mime_type === "image/png" || img.mime_type === "image/webp"
         ? img.mime_type
         : "image/jpeg";
+
+    const fallbackActivity =
+      structured?.activities[idx] ?? structured?.activities[0] ?? "";
+    const rawCaption =
+      shortenCaption(img.caption) ||
+      shortenCaption(suggestedCaptionMap.get(img.id) ?? "") ||
+      toFirstPersonExperience(fallbackActivity) ||
+      shortenCaption(img.ai_observation ?? "") ||
+      `I documented my daily OJT tasks and workplace experience.`;
+
     photos.push({
       bytes,
       mimeType,
       fileName: img.file_name,
-      caption:
-        img.caption.trim() || suggestedCaptionMap.get(img.id) || "",
+      caption: rawCaption,
     });
   }
 
-  const structured = report.generated_structured;
-  const courseParts = [
-    profile?.course?.trim(),
-    profile?.year_level?.trim(),
-    profile?.section?.trim(),
-  ].filter(Boolean);
+  // Re-inspect the live templateBytes (up to 20 rows per table) so even templates
+  // uploaded before our 20-row upgrade auto-match Row 5+ fields like Company Supervisor.
+  let liveStructure = template.docx_structure;
+  try {
+    const inspectedLive = await inspectDocxBuffer(templateBytes);
+    liveStructure = inspectedLive.structure;
+  } catch {
+    // Fall back to stored docx_structure if live inspection fails.
+  }
+
+  // Merge saved field_mapping with automatic profile-aware fallback so unmapped fields
+  // (like standalone "Name" or Row 5 "Company Supervisor") always auto-populate.
+  const autoFallbackMapping: DocxFieldMapping = liveStructure
+    ? suggestInitialFieldMapping(liveStructure, profile)
+    : {};
+  const savedMapping: DocxFieldMapping = template.field_mapping ?? {};
+  const fieldMapping: DocxFieldMapping = {
+    student_name: savedMapping.student_name ?? autoFallbackMapping.student_name,
+    student_number:
+      savedMapping.student_number ?? autoFallbackMapping.student_number,
+    school: savedMapping.school ?? autoFallbackMapping.school,
+    course_section:
+      savedMapping.course_section ?? autoFallbackMapping.course_section,
+    year_level: savedMapping.year_level ?? autoFallbackMapping.year_level,
+    section: savedMapping.section ?? autoFallbackMapping.section,
+    company_name: savedMapping.company_name ?? autoFallbackMapping.company_name,
+    company_address:
+      savedMapping.company_address ?? autoFallbackMapping.company_address,
+    department: savedMapping.department ?? autoFallbackMapping.department,
+    report_date: savedMapping.report_date ?? autoFallbackMapping.report_date,
+    company_supervisor:
+      savedMapping.company_supervisor ?? autoFallbackMapping.company_supervisor,
+    daily_log_table:
+      savedMapping.daily_log_table ?? autoFallbackMapping.daily_log_table,
+    daily_insights:
+      savedMapping.daily_insights ?? autoFallbackMapping.daily_insights,
+    photo_area: savedMapping.photo_area ?? autoFallbackMapping.photo_area,
+  };
+  const hasSeparateYear = Boolean(fieldMapping.year_level);
+  const hasSeparateSection = Boolean(fieldMapping.section);
+
+  const courseVal = profile?.course?.trim() || "";
+  const yearVal = hasSeparateYear ? "" : profile?.year_level?.trim() || "";
+  const sectionVal = hasSeparateSection ? "" : profile?.section?.trim() || "";
+
+  // Format Course/Section cleanly (e.g., "BSIT - 42006" when course & section exist,
+  // or include year level if section is empty) so it stays crisp in compact table cells.
+  const courseParts = sectionVal
+    ? [courseVal, sectionVal].filter(Boolean)
+    : [courseVal, yearVal].filter(Boolean);
+
+  const formatBulletedActivities = (lines: string[]): string =>
+    lines
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => (/^[•\-*]\s/.test(line) ? line : `• ${line}`))
+      .join("\n");
 
   const dailyLogEntries =
     structured && structured.activities.length > 0
       ? [
           {
-            activities: structured.activities.join("\n"),
+            activities: formatBulletedActivities(structured.activities),
             time: structured.time ?? report.work_time,
             tools:
               structured.tools_software.length > 0
@@ -169,7 +255,9 @@ export async function POST(
         ]
       : [
           {
-            activities: report.activities,
+            activities: formatBulletedActivities(
+              report.activities.split(/\r?\n/)
+            ),
             time: report.work_time,
             tools: report.tools_used,
             narrative:
@@ -181,12 +269,17 @@ export async function POST(
 
   const { docxBuffer, appliedFields, warnings } = await populateOriginalDocx(
     templateBytes,
-    template.field_mapping ?? {},
+    fieldMapping,
     {
       studentName: profile?.full_name?.trim() ?? "",
-      courseSection: courseParts.join(" — "),
+      studentNumber: profile?.student_number?.trim() ?? "",
+      school: profile?.school?.trim() ?? "",
+      courseSection: courseParts.join(" - "),
+      yearLevel: profile?.year_level?.trim() ?? "",
+      section: profile?.section?.trim() ?? "",
       companyName: profile?.company_name?.trim() ?? "",
       companyAddress: profile?.company_address?.trim() ?? "",
+      department: profile?.department?.trim() ?? "",
       reportDate: formatReportDate(report.report_date),
       companySupervisor: profile?.supervisor_name?.trim() ?? "",
       dailyLogEntries,
@@ -196,8 +289,18 @@ export async function POST(
     }
   );
 
+  // Build safe filename prefixed with the student's name when available
+  const safeStudentName = (profile?.full_name ?? "")
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  const exportBaseName = safeStudentName
+    ? `${safeStudentName}-ojt-report-${report.report_date}`
+    : `ojt-report-${report.report_date}`;
+
   // Store working copy in private report-exports bucket (never touching report-templates!)
-  const docxFileName = `ojt-report-${report.report_date}.docx`;
+  const docxFileName = `${exportBaseName}.docx`;
   const docxExportPath = buildReportStoragePath(
     user.id,
     report.id,
@@ -221,7 +324,7 @@ export async function POST(
   if (format === "pdf") {
     const { pdfBuffer, error: pdfError } = await convertDocxBufferToPdf(
       docxBuffer,
-      `ojt-report-${report.report_date}`
+      exportBaseName
     );
 
     if (!pdfBuffer || pdfError) {
@@ -240,7 +343,7 @@ export async function POST(
       );
     }
 
-    const pdfFileName = `ojt-report-${report.report_date}.pdf`;
+    const pdfFileName = `${exportBaseName}.pdf`;
     const pdfExportPath = buildReportStoragePath(
       user.id,
       report.id,
@@ -291,6 +394,19 @@ export async function POST(
     .update({ exported_docx_path: docxExportPath })
     .eq("id", report.id)
     .eq("user_id", user.id);
+
+  if (inlinePreview) {
+    return new NextResponse(Buffer.from(docxBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type": DOCX_MIME_TYPE,
+        "Content-Disposition": `inline; filename="${docxFileName}"`,
+        "X-Export-Filename": docxFileName,
+        "X-Applied-Fields": String(appliedFields.length),
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
 
   const { signedUrl } = await createPrivateSignedUrl(
     supabase,

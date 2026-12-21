@@ -4,7 +4,6 @@ import {
   XMLSerializer,
   type Document,
   type Element,
-  type Node,
 } from "@xmldom/xmldom";
 import type {
   DocxFieldMapping,
@@ -376,11 +375,18 @@ function buildCaptionParagraph(doc: Document, caption: string): Element {
   const jc = doc.createElementNS(WORD_NS, "w:jc");
   jc.setAttribute("w:val", "center");
   pPr.appendChild(jc);
+  const spacing = doc.createElementNS(WORD_NS, "w:spacing");
+  spacing.setAttribute("w:before", "40");
+  spacing.setAttribute("w:after", "60");
+  pPr.appendChild(spacing);
   p.appendChild(pPr);
 
   const r = doc.createElementNS(WORD_NS, "w:r");
   const rPr = doc.createElementNS(WORD_NS, "w:rPr");
   rPr.appendChild(doc.createElementNS(WORD_NS, "w:i"));
+  const color = doc.createElementNS(WORD_NS, "w:color");
+  color.setAttribute("w:val", "475569");
+  rPr.appendChild(color);
   const sz = doc.createElementNS(WORD_NS, "w:sz");
   sz.setAttribute("w:val", "18"); // 9pt
   rPr.appendChild(sz);
@@ -474,12 +480,48 @@ export async function populateOriginalDocx(
 
   // 1. Metadata & Insights Fields
   applyFieldTarget(doc, body, "student_name", mapping.student_name, data.studentName, appliedFields, warnings);
+  applyFieldTarget(doc, body, "student_number", mapping.student_number, data.studentNumber ?? "", appliedFields, warnings);
+  applyFieldTarget(doc, body, "school", mapping.school, data.school ?? "", appliedFields, warnings);
   applyFieldTarget(doc, body, "course_section", mapping.course_section, data.courseSection, appliedFields, warnings);
+  applyFieldTarget(doc, body, "year_level", mapping.year_level, data.yearLevel ?? "", appliedFields, warnings);
+  applyFieldTarget(doc, body, "section", mapping.section, data.section ?? "", appliedFields, warnings);
   applyFieldTarget(doc, body, "company_name", mapping.company_name, data.companyName, appliedFields, warnings);
   applyFieldTarget(doc, body, "company_address", mapping.company_address, data.companyAddress, appliedFields, warnings);
+  applyFieldTarget(doc, body, "department", mapping.department, data.department ?? "", appliedFields, warnings);
   applyFieldTarget(doc, body, "report_date", mapping.report_date, data.reportDate, appliedFields, warnings);
   applyFieldTarget(doc, body, "company_supervisor", mapping.company_supervisor, data.companySupervisor, appliedFields, warnings);
   applyFieldTarget(doc, body, "daily_insights", mapping.daily_insights, data.dailyInsights, appliedFields, warnings);
+
+  // Keep Daily Insights paragraph intact (never cut mid-paragraph across pages)
+  // and glue its preceding heading to it so both move cleanly to a new page if needed.
+  if (mapping.daily_insights?.kind === "paragraph") {
+    const bodyPs = getDirectChildren(body, "p");
+    const insightsP = bodyPs[mapping.daily_insights.paragraphIndex];
+    if (insightsP) {
+      let insightsPPr = getDirectChildren(insightsP, "pPr")[0];
+      if (!insightsPPr) {
+        insightsPPr = doc.createElementNS(WORD_NS, "w:pPr");
+        insightsP.insertBefore(insightsPPr, insightsP.firstChild);
+      }
+      if (getDirectChildren(insightsPPr, "keepLines").length === 0) {
+        insightsPPr.appendChild(doc.createElementNS(WORD_NS, "w:keepLines"));
+      }
+      const prevHeadingP =
+        mapping.daily_insights.paragraphIndex > 0
+          ? bodyPs[mapping.daily_insights.paragraphIndex - 1]
+          : null;
+      if (prevHeadingP && getParagraphText(prevHeadingP).trim().length > 0) {
+        let headPPr = getDirectChildren(prevHeadingP, "pPr")[0];
+        if (!headPPr) {
+          headPPr = doc.createElementNS(WORD_NS, "w:pPr");
+          prevHeadingP.insertBefore(headPPr, prevHeadingP.firstChild);
+        }
+        if (getDirectChildren(headPPr, "keepNext").length === 0) {
+          headPPr.appendChild(doc.createElementNS(WORD_NS, "w:keepNext"));
+        }
+      }
+    }
+  }
 
   // 2. Daily Log Table Population (preserves existing table borders, widths, and cell styles)
   if (mapping.daily_log_table && data.dailyLogEntries.length > 0) {
@@ -504,6 +546,15 @@ export async function populateOriginalDocx(
           if (!row) {
             row = prototypeRow.cloneNode(true) as Element;
             tbl.appendChild(row);
+          }
+          // Prevent daily log rows from splitting mid-sentence across pages
+          let rowTrPr = getDirectChildren(row, "trPr")[0];
+          if (!rowTrPr) {
+            rowTrPr = doc.createElementNS(WORD_NS, "w:trPr");
+            row.insertBefore(rowTrPr, row.firstChild);
+          }
+          if (getDirectChildren(rowTrPr, "cantSplit").length === 0) {
+            rowTrPr.appendChild(doc.createElementNS(WORD_NS, "w:cantSplit"));
           }
           const cells = getDirectChildren(row, "tc");
 
@@ -553,8 +604,45 @@ export async function populateOriginalDocx(
     let relCounter = nextRelationshipId(relsDoc);
     let docPrCounter = nextDocPrId(doc);
 
-    const maxW = mapping.photo_area.maxWidthInches ?? 2.8;
-    const maxH = mapping.photo_area.maxHeightInches ?? 2.0;
+    // Choose balanced photo box dimensions so all photos fit cleanly on 1 page
+    const isParagraphGrid = mapping.photo_area.kind === "paragraph_anchor";
+    const photoCount = data.photos.length;
+    const gridCols = !isParagraphGrid
+      ? 2
+      : photoCount <= 1
+        ? 1
+        : photoCount <= 6
+          ? 2
+          : 3;
+
+    const autoMaxW =
+      !isParagraphGrid
+        ? (mapping.photo_area.maxWidthInches ?? 2.8)
+        : photoCount <= 1
+          ? 4.2
+          : photoCount <= 2
+            ? 2.9
+            : photoCount <= 4
+              ? 2.8
+              : photoCount <= 6
+                ? 2.6
+                : 1.9;
+
+    const autoMaxH =
+      !isParagraphGrid
+        ? (mapping.photo_area.maxHeightInches ?? 2.0)
+        : photoCount <= 1
+          ? 3.2
+          : photoCount <= 2
+            ? 2.6
+            : photoCount <= 4
+              ? 2.05
+              : photoCount <= 6
+                ? 1.5
+                : 1.35;
+
+    const maxW = autoMaxW;
+    const maxH = autoMaxH;
 
     const preparedPhotos = data.photos.map((photo, index) => {
       const ext =
@@ -659,26 +747,137 @@ export async function populateOriginalDocx(
           `Photo documentation anchor paragraph #${cfg.paragraphIndex} was not found.`
         );
       } else {
-        let insertionRef: Node | null = anchor.nextSibling;
-        for (const photo of preparedPhotos) {
-          const imgP = buildDrawingParagraph(
-            doc,
-            photo.relId,
-            photo.docPrId,
-            photo.name,
-            photo.cx,
-            photo.cy
-          );
-          body.insertBefore(imgP, insertionRef);
-          if (cfg.captionMode !== "none" && photo.caption) {
-            const capP = buildCaptionParagraph(doc, photo.caption);
-            body.insertBefore(capP, insertionRef);
+        // Remove any standalone manual page-break paragraphs immediately preceding the
+        // Photo Documentation heading and replace with a single clean pageBreakBefore
+        // so there can never be a double page break (blank page).
+        for (let pIdx = cfg.paragraphIndex - 1; pIdx >= 0; pIdx -= 1) {
+          const candidateP = bodyParagraphs[pIdx];
+          const text = getParagraphText(candidateP).trim();
+          const hasDrawing =
+            candidateP.getElementsByTagNameNS(WORD_NS, "drawing").length > 0 ||
+            candidateP.getElementsByTagNameNS(WORD_NS, "pict").length > 0;
+          const hasSectPr =
+            candidateP.getElementsByTagNameNS(WORD_NS, "sectPr").length > 0;
+          if (text.length > 0 || hasDrawing || hasSectPr) break;
+
+          const brs = candidateP.getElementsByTagNameNS(WORD_NS, "br");
+          let hasPageBreak = false;
+          for (let i = 0; i < brs.length; i += 1) {
+            if (brs[i].getAttribute("w:type") === "page") {
+              hasPageBreak = true;
+              break;
+            }
           }
-          insertionRef = imgP.nextSibling;
-          if (cfg.captionMode !== "none" && photo.caption && insertionRef) {
-            insertionRef = insertionRef.nextSibling;
+          if (hasPageBreak || text.length === 0) {
+            body.removeChild(candidateP);
           }
         }
+
+        let anchorPPr = getDirectChildren(anchor, "pPr")[0];
+        if (!anchorPPr) {
+          anchorPPr = doc.createElementNS(WORD_NS, "w:pPr");
+          anchor.insertBefore(anchorPPr, anchor.firstChild);
+        }
+        if (getDirectChildren(anchorPPr, "pageBreakBefore").length === 0) {
+          anchorPPr.appendChild(
+            doc.createElementNS(WORD_NS, "w:pageBreakBefore")
+          );
+        }
+        if (getDirectChildren(anchorPPr, "keepNext").length === 0) {
+          anchorPPr.appendChild(doc.createElementNS(WORD_NS, "w:keepNext"));
+        }
+
+        // Build a clean, centered, borderless photo grid table so all photos fit on 1 page
+        const gridTbl = doc.createElementNS(WORD_NS, "w:tbl");
+        const tblPr = doc.createElementNS(WORD_NS, "w:tblPr");
+        const tblW = doc.createElementNS(WORD_NS, "w:tblW");
+        tblW.setAttribute("w:w", "5000");
+        tblW.setAttribute("w:type", "pct");
+        tblPr.appendChild(tblW);
+
+        const jc = doc.createElementNS(WORD_NS, "w:jc");
+        jc.setAttribute("w:val", "center");
+        tblPr.appendChild(jc);
+
+        const borders = doc.createElementNS(WORD_NS, "w:tblBorders");
+        for (const side of [
+          "top",
+          "left",
+          "bottom",
+          "right",
+          "insideH",
+          "insideV",
+        ]) {
+          const b = doc.createElementNS(WORD_NS, `w:${side}`);
+          b.setAttribute("w:val", "none");
+          b.setAttribute("w:sz", "0");
+          b.setAttribute("w:space", "0");
+          b.setAttribute("w:color", "auto");
+          borders.appendChild(b);
+        }
+        tblPr.appendChild(borders);
+
+        const cellMar = doc.createElementNS(WORD_NS, "w:tblCellMar");
+        for (const [side, val] of [
+          ["top", "40"],
+          ["bottom", "40"],
+          ["left", "60"],
+          ["right", "60"],
+        ]) {
+          const m = doc.createElementNS(WORD_NS, `w:${side}`);
+          m.setAttribute("w:w", val);
+          m.setAttribute("w:type", "dxa");
+          cellMar.appendChild(m);
+        }
+        tblPr.appendChild(cellMar);
+        gridTbl.appendChild(tblPr);
+
+        const colWidthPct = String(Math.floor(5000 / gridCols));
+
+        for (let i = 0; i < preparedPhotos.length; i += gridCols) {
+          const tr = doc.createElementNS(WORD_NS, "w:tr");
+          const trPr = doc.createElementNS(WORD_NS, "w:trPr");
+          trPr.appendChild(doc.createElementNS(WORD_NS, "w:cantSplit"));
+          tr.appendChild(trPr);
+
+          for (let c = 0; c < gridCols; c += 1) {
+            const tc = doc.createElementNS(WORD_NS, "w:tc");
+            const tcPr = doc.createElementNS(WORD_NS, "w:tcPr");
+            const tcW = doc.createElementNS(WORD_NS, "w:tcW");
+            tcW.setAttribute("w:w", colWidthPct);
+            tcW.setAttribute("w:type", "pct");
+            tcPr.appendChild(tcW);
+            const vAlign = doc.createElementNS(WORD_NS, "w:vAlign");
+            vAlign.setAttribute("w:val", "top");
+            tcPr.appendChild(vAlign);
+            tc.appendChild(tcPr);
+
+            const photo = preparedPhotos[i + c];
+            if (photo) {
+              tc.appendChild(
+                buildDrawingParagraph(
+                  doc,
+                  photo.relId,
+                  photo.docPrId,
+                  photo.name,
+                  photo.cx,
+                  photo.cy
+                )
+              );
+              if (cfg.captionMode !== "none" && photo.caption) {
+                tc.appendChild(buildCaptionParagraph(doc, photo.caption));
+              }
+            } else {
+              tc.appendChild(doc.createElementNS(WORD_NS, "w:p"));
+            }
+
+            tr.appendChild(tc);
+          }
+
+          gridTbl.appendChild(tr);
+        }
+
+        body.insertBefore(gridTbl, anchor.nextSibling);
         appliedFields.push("photo_area");
       }
     }
@@ -703,6 +902,101 @@ export async function populateOriginalDocx(
     warnings.push(
       `${data.photos.length} photos were inserted. Verify page breaks in Word or LibreOffice.`
     );
+  }
+
+  // Maximize vertical spacing & eliminate blank pages:
+  // 1) Collapse consecutive empty spacer paragraphs in <w:body> (preserving any with drawings, section breaks, or page breaks).
+  const isRemovableEmptyParagraph = (el: Element): boolean => {
+    const name = el.localName || el.nodeName.replace(/^.*:/, "");
+    if (name !== "p") return false;
+    if (getParagraphText(el).trim().length > 0) return false;
+    if (
+      el.getElementsByTagNameNS(WORD_NS, "drawing").length > 0 ||
+      el.getElementsByTagNameNS(WORD_NS, "pict").length > 0 ||
+      el.getElementsByTagNameNS(WORD_NS, "sectPr").length > 0
+    ) {
+      return false;
+    }
+    const brs = el.getElementsByTagNameNS(WORD_NS, "br");
+    for (let i = 0; i < brs.length; i += 1) {
+      if (brs[i].getAttribute("w:type") === "page") return false;
+    }
+    return true;
+  };
+
+  const allBodyChildren: Element[] = [];
+  for (let i = 0; i < body.childNodes.length; i += 1) {
+    const n = body.childNodes[i];
+    if (n.nodeType === 1) allBodyChildren.push(n as Element);
+  }
+
+  let prevWasEmptyP = false;
+  for (let i = 0; i < allBodyChildren.length; i += 1) {
+    const el = allBodyChildren[i];
+    if (isRemovableEmptyParagraph(el)) {
+      if (prevWasEmptyP) {
+        body.removeChild(el);
+      } else {
+        // Tighten single spacer paragraph height so it doesn't waste vertical space
+        let pPr = getDirectChildren(el, "pPr")[0];
+        if (!pPr) {
+          pPr = doc.createElementNS(WORD_NS, "w:pPr");
+          el.insertBefore(pPr, el.firstChild);
+        }
+        const existingSp = getDirectChildren(pPr, "spacing")[0];
+        if (existingSp) pPr.removeChild(existingSp);
+        const sp = doc.createElementNS(WORD_NS, "w:spacing");
+        sp.setAttribute("w:before", "0");
+        sp.setAttribute("w:after", "40");
+        sp.setAttribute("w:line", "120");
+        sp.setAttribute("w:lineRule", "exact");
+        pPr.appendChild(sp);
+        prevWasEmptyP = true;
+      }
+    } else {
+      prevWasEmptyP = false;
+    }
+  }
+
+  // 2) Strip trailing empty paragraphs right before <w:sectPr> to avoid blank trailing pages.
+  // If the last content node before <w:sectPr> is a table, insert a single 1pt empty paragraph
+  // (OOXML requires a paragraph after a table before sectPr, and 1pt prevents spilling to a blank page).
+  const remainingChildren: Element[] = [];
+  for (let i = 0; i < body.childNodes.length; i += 1) {
+    const n = body.childNodes[i];
+    if (n.nodeType === 1) remainingChildren.push(n as Element);
+  }
+
+  let sectPrEl: Element | null = null;
+  for (let i = remainingChildren.length - 1; i >= 0; i -= 1) {
+    const el = remainingChildren[i];
+    const name = el.localName || el.nodeName.replace(/^.*:/, "");
+    if (name === "sectPr") {
+      sectPrEl = el;
+      continue;
+    }
+    if (isRemovableEmptyParagraph(el)) {
+      body.removeChild(el);
+    } else {
+      if (name === "tbl") {
+        const tinyP = doc.createElementNS(WORD_NS, "w:p");
+        const tinyPPr = doc.createElementNS(WORD_NS, "w:pPr");
+        const tinySp = doc.createElementNS(WORD_NS, "w:spacing");
+        tinySp.setAttribute("w:before", "0");
+        tinySp.setAttribute("w:after", "0");
+        tinySp.setAttribute("w:line", "20");
+        tinySp.setAttribute("w:lineRule", "exact");
+        tinyPPr.appendChild(tinySp);
+        const tinyRPr = doc.createElementNS(WORD_NS, "w:rPr");
+        const tinySz = doc.createElementNS(WORD_NS, "w:sz");
+        tinySz.setAttribute("w:val", "2"); // 1pt
+        tinyRPr.appendChild(tinySz);
+        tinyPPr.appendChild(tinyRPr);
+        tinyP.appendChild(tinyPPr);
+        body.insertBefore(tinyP, sectPrEl);
+      }
+      break;
+    }
   }
 
   zip.file("word/document.xml", serializer.serializeToString(doc));

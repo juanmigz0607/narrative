@@ -70,14 +70,32 @@ export type PhotoAreaMapping =
 
 export interface DocxFieldMapping {
   student_name?: FieldTarget | null;
+  student_number?: FieldTarget | null;
+  school?: FieldTarget | null;
   course_section?: FieldTarget | null;
+  year_level?: FieldTarget | null;
+  section?: FieldTarget | null;
   company_name?: FieldTarget | null;
   company_address?: FieldTarget | null;
+  department?: FieldTarget | null;
   report_date?: FieldTarget | null;
   company_supervisor?: FieldTarget | null;
   daily_log_table?: DailyLogTableMapping | null;
   daily_insights?: FieldTarget | null;
   photo_area?: PhotoAreaMapping | null;
+}
+
+export interface ProfileAutoMatchDetails {
+  full_name?: string | null;
+  student_number?: string | null;
+  school?: string | null;
+  course?: string | null;
+  year_level?: string | null;
+  section?: string | null;
+  company_name?: string | null;
+  company_address?: string | null;
+  department?: string | null;
+  supervisor_name?: string | null;
 }
 
 export interface DocxPhotoInput {
@@ -96,9 +114,14 @@ export interface DocxDailyLogEntry {
 
 export interface DocxPopulateData {
   studentName: string;
+  studentNumber?: string;
+  school?: string;
   courseSection: string;
+  yearLevel?: string;
+  section?: string;
   companyName: string;
   companyAddress: string;
+  department?: string;
   reportDate: string;
   companySupervisor: string;
   dailyLogEntries: DocxDailyLogEntry[];
