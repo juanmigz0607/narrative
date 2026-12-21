@@ -34,10 +34,9 @@ export default async function LoginPage({
 
   return (
     <AuthSplitShell
-      panelTitle="Document Your Journey, Powered by AI"
-      panelSubtitle="Sign in to access your saved OJT daily reports, uploaded documentation photos, and original DOCX templates."
+      panelTitle={"Document Your Journey,\nPowered by AI"}
       panelFooterTitle="Secure & Private"
-      panelFooterText="Your reports, photos, and Word templates stay isolated in your private student workspace."
+      panelFooterText="Your data is safe with us"
       formTitle="Welcome Back!"
       formSubtitle="Log in to your account to continue"
     >

@@ -5,40 +5,110 @@ export function BrandIcon({
   size?: "sm" | "md" | "lg";
   inverted?: boolean;
 }) {
+  if (inverted && size === "lg") {
+    // Large outlined translucent document icon with gold 4-point sparkle for the dark-blue auth branding panel
+    return (
+      <span
+        className="relative inline-flex h-16 w-16 items-center justify-center"
+        aria-hidden="true"
+      >
+        <svg className="h-16 w-16" viewBox="0 0 64 64" fill="none">
+          <rect
+            x="11"
+            y="6"
+            width="38"
+            height="48"
+            rx="6"
+            fill="rgba(96, 165, 250, 0.16)"
+            stroke="#BFDBFE"
+            strokeWidth="2.75"
+          />
+          <line
+            x1="20"
+            y1="20"
+            x2="40"
+            y2="20"
+            stroke="#DBEAFE"
+            strokeWidth="2.75"
+            strokeLinecap="round"
+          />
+          <line
+            x1="20"
+            y1="29"
+            x2="40"
+            y2="29"
+            stroke="#DBEAFE"
+            strokeWidth="2.75"
+            strokeLinecap="round"
+          />
+          <line
+            x1="20"
+            y1="38"
+            x2="32"
+            y2="38"
+            stroke="#DBEAFE"
+            strokeWidth="2.75"
+            strokeLinecap="round"
+          />
+          {/* Gold 4-point sparkle star */}
+          <path
+            d="M46 34L48.6 41.4L56 44L48.6 46.6L46 54L43.4 46.6L36 44L43.4 41.4L46 34Z"
+            fill="#FACC15"
+          />
+          <path
+            d="M55 31L56 33.8L58.8 34.8L56 35.8L55 38.6L54 35.8L51.2 34.8L54 33.8L55 31Z"
+            fill="#FDE047"
+          />
+        </svg>
+      </span>
+    );
+  }
+
   const dims =
     size === "lg"
-      ? "h-12 w-12 rounded-2xl"
+      ? "h-11 w-11"
       : size === "sm"
-        ? "h-8 w-8 rounded-lg"
-        : "h-9 w-9 rounded-xl";
+        ? "h-8 w-8"
+        : "h-9 w-9";
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center ${dims} ${
-        inverted
-          ? "bg-white/15 text-white ring-1 ring-white/25"
-          : "bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-xs"
-      }`}
+      className={`relative inline-flex shrink-0 items-center justify-center ${dims}`}
       aria-hidden="true"
     >
-      <svg
-        className={size === "lg" ? "h-6 w-6" : "h-5 w-5"}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-        <line x1="8" y1="13" x2="14" y2="13" />
-        <line x1="8" y1="17" x2="12" y2="17" />
+      <svg className="h-full w-full" viewBox="0 0 36 36" fill="none">
+        <rect x="3" y="2" width="26" height="31" rx="5" fill="#1D5CE5" />
+        <path d="M22 2L29 9H24C22.8954 9 22 8.10457 22 7V2Z" fill="#60A5FA" />
+        <line
+          x1="9"
+          y1="14"
+          x2="22"
+          y2="14"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <line
+          x1="9"
+          y1="19.5"
+          x2="22"
+          y2="19.5"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <line
+          x1="9"
+          y1="25"
+          x2="17"
+          y2="25"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
         <path
-          d="M18.5 13.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"
+          d="M27.5 21L29.1 25.4L33.5 27L29.1 28.6L27.5 33L25.9 28.6L21.5 27L25.9 25.4L27.5 21Z"
           fill="#FACC15"
-          stroke="#FACC15"
-          strokeWidth="0.6"
         />
       </svg>
     </span>

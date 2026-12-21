@@ -12,52 +12,55 @@ export function LandingNavbar({ isAuthenticated }: LandingNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-blue-100/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="w-full bg-white">
+      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-5 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center gap-2.5">
-          <BrandIcon size="sm" />
-          <span className="text-lg font-bold tracking-tight text-blue-700">
+          <BrandIcon size="md" />
+          <span className="text-[21px] font-extrabold tracking-tight text-[#0D5BE1]">
             AutoNarrate
           </span>
         </Link>
 
         <nav
-          className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex"
+          className="hidden items-center gap-9 text-[15px] font-medium text-[#1E293B] md:flex"
           aria-label="Primary navigation"
         >
-          <a href="#features" className="transition-colors hover:text-blue-700">
+          <a
+            href="#features"
+            className="transition-colors hover:text-[#0D5BE1]"
+          >
             Features
           </a>
           <a
             href="#how-it-works"
-            className="transition-colors hover:text-blue-700"
+            className="transition-colors hover:text-[#0D5BE1]"
           >
             How It Works
           </a>
-          <a href="#faq" className="transition-colors hover:text-blue-700">
+          <a href="#faq" className="transition-colors hover:text-[#0D5BE1]">
             FAQ
           </a>
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated ? (
             <Link
               href="/dashboard"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-blue-700 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-6 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0846AA]"
             >
-              Go to Dashboard
+              Dashboard
             </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className="inline-flex h-10 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[#CBD5E1] bg-white px-6 text-sm font-semibold text-[#1E293B] transition-all hover:border-[#94A3B8] hover:bg-slate-50"
               >
                 Log In
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-10 items-center justify-center rounded-full bg-blue-700 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-6 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0846AA]"
               >
                 Sign Up
               </Link>
@@ -99,8 +102,8 @@ export function LandingNavbar({ isAuthenticated }: LandingNavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col space-y-3 text-sm font-medium text-slate-700">
+        <div className="border-t border-slate-100 bg-white px-5 py-4 md:hidden">
+          <div className="flex flex-col space-y-2.5 text-sm font-medium text-slate-700">
             <a
               href="#features"
               onClick={() => setMobileOpen(false)}
@@ -126,21 +129,21 @@ export function LandingNavbar({ isAuthenticated }: LandingNavbarProps) {
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-blue-700 px-5 text-sm font-semibold text-white"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
                 >
-                  Go to Dashboard
+                  Dashboard
                 </Link>
               ) : (
                 <>
                   <Link
                     href="/login"
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700"
+                    className="inline-flex h-10 items-center justify-center rounded-full border border-[#CBD5E1] bg-white px-5 text-sm font-semibold text-slate-800"
                   >
                     Log In
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-blue-700 px-5 text-sm font-semibold text-white"
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
                   >
                     Sign Up
                   </Link>

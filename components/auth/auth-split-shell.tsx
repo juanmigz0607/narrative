@@ -4,7 +4,7 @@ import { BrandIcon } from "@/components/ui/brand-logo";
 
 interface AuthSplitShellProps {
   panelTitle: string;
-  panelSubtitle: string;
+  panelSubtitle?: string;
   panelFooterTitle: string;
   panelFooterText: string;
   formTitle: string;
@@ -22,42 +22,57 @@ export function AuthSplitShell({
   children,
 }: AuthSplitShellProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-50/70 px-4 py-10">
-      <div className="mb-4 w-full max-w-4xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition-colors hover:text-blue-700"
-        >
-          ← Back to AutoNarrate Home
-        </Link>
-      </div>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F7FB] px-4 py-8">
+      <div className="animate-entrance grid w-full max-w-[900px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.08)] md:grid-cols-12">
+        {/* Left Dark-Blue Branding Panel with Campus Building Background */}
+        <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden bg-[#0A358A] text-white md:col-span-5 md:min-h-[540px]">
+          {/* Campus Building Photo at Bottom */}
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-cover bg-bottom bg-no-repeat"
+            style={{ backgroundImage: "url('/images/campus-building.png')" }}
+            aria-hidden="true"
+          />
+          {/* Smooth Top & Bottom Royal-Blue Gradient Overlays */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, #093282 0%, #0B3A94 38%, rgba(11,58,148,0.45) 68%, rgba(7,34,92,0.88) 100%)",
+            }}
+            aria-hidden="true"
+          />
 
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-lg md:grid-cols-12">
-        {/* Left Deep-Blue Brand Panel */}
-        <div className="relative flex flex-col justify-between bg-gradient-to-br from-blue-950 via-blue-800 to-blue-700 p-8 text-white md:col-span-5 md:p-10">
-          <div className="space-y-4">
-            <Link href="/" className="inline-flex items-center gap-3">
+          {/* Centered Logo & Branding Copy */}
+          <div className="relative z-10 flex flex-col items-center px-6 pt-11 text-center md:pt-14">
+            <Link
+              href="/"
+              aria-label="AutoNarrate Home"
+              className="inline-flex flex-col items-center transition-opacity hover:opacity-95"
+            >
               <BrandIcon size="lg" inverted />
-              <span className="text-xl font-bold tracking-tight">
+              <span className="mt-3 text-[29px] font-bold tracking-tight text-white">
                 AutoNarrate
               </span>
             </Link>
 
-            <div className="pt-4">
-              <h2 className="text-xl font-bold leading-snug">{panelTitle}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-blue-100">
+            <p className="mt-2.5 max-w-[230px] whitespace-pre-line text-[14.5px] font-medium leading-snug text-blue-50">
+              {panelTitle}
+            </p>
+            {panelSubtitle && (
+              <p className="mt-1 max-w-[250px] text-[12.5px] leading-snug text-blue-100/90">
                 {panelSubtitle}
               </p>
-            </div>
+            )}
           </div>
 
-          <div className="mt-10 flex items-start gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-xs">
+          {/* Bottom-Left Shield Security Message */}
+          <div className="relative z-10 flex items-center gap-3 px-6 pt-6 pb-6">
             <svg
-              className="mt-0.5 h-5 w-5 shrink-0 text-blue-200"
+              className="h-7 w-7 shrink-0 text-blue-100"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -65,24 +80,24 @@ export function AuthSplitShell({
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            <div>
-              <p className="text-xs font-semibold text-white">
+            <div className="leading-tight">
+              <p className="text-[12px] font-semibold text-white">
                 {panelFooterTitle}
               </p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-blue-100">
+              <p className="mt-0.5 text-[11.5px] text-blue-100/90">
                 {panelFooterText}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Right Form Panel */}
-        <div className="p-6 sm:p-10 md:col-span-7">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        {/* Right White Form Panel */}
+        <div className="flex flex-col justify-center bg-white px-6 py-8 sm:px-10 sm:py-9 md:col-span-7">
+          <div className="mb-5">
+            <h1 className="text-[26px] font-bold tracking-tight text-[#0F172A]">
               {formTitle}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">{formSubtitle}</p>
+            <p className="mt-1 text-[13.5px] text-[#334155]">{formSubtitle}</p>
           </div>
           {children}
         </div>

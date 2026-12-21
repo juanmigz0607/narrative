@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/alert";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Create Student Account",
+  title: "Create Account",
 };
 
 export default async function RegisterPage() {
@@ -28,11 +28,11 @@ export default async function RegisterPage() {
   return (
     <AuthSplitShell
       panelTitle="Create Your Account"
-      panelSubtitle="Start turning your daily OJT activities and photos into polished, formal narrative reports in minutes."
-      panelFooterTitle="Built for OJT Students"
-      panelFooterText="Keep your school's official DOCX layout intact while saving hours of daily formatting."
+      panelSubtitle="Start generating your OJT reports today!"
+      panelFooterTitle="Join thousands of BSIT students at"
+      panelFooterText="Bestlink College of the Philippines"
       formTitle="Create Account"
-      formSubtitle="Sign up to get started with AutoNarrate"
+      formSubtitle="Sign up to get started"
     >
       {!configured ? (
         <Alert variant="warning">
