@@ -36,7 +36,7 @@ export default async function TemplatesPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[#1D63ED]">
             Reusable Structures
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             Report Templates
           </h1>
           <p className="mt-1 text-sm text-slate-600">

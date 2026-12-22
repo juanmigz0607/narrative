@@ -48,19 +48,76 @@ body {
   animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.autonarrate-docx-wrapper {
+/* Scoped styles for docx-preview: protect template measurements & media from Tailwind preflight */
+.autonarrate-docx-host .autonarrate-docx-wrapper {
   background: transparent !important;
   padding: 0 !important;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 24px !important;
+  width: fit-content;
+  min-width: 100%;
+  margin-inline: auto;
 }
 
-.autonarrate-docx-wrapper > section.autonarrate-docx {
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12) !important;
-  border-radius: 6px;
+.autonarrate-docx-host .autonarrate-docx-wrapper > section.autonarrate-docx {
+  background: #ffffff !important;
+  color: #000000;
+  margin-inline: auto !important;
+  margin-top: 0 !important;
   margin-bottom: 0 !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.14) !important;
+  border-radius: 4px;
+  line-height: normal;
+  /* Prevent clipping of floating wp:anchor header/footer logos near page edges */
+  overflow: visible !important;
+  flex-shrink: 0;
+}
+
+/* Override docx-preview's default `hyphens: auto` so table cells & paragraphs never hyphenate mid-word */
+.autonarrate-docx-host .autonarrate-docx,
+.autonarrate-docx-host .autonarrate-docx p,
+.autonarrate-docx-host .autonarrate-docx span,
+.autonarrate-docx-host .autonarrate-docx td,
+.autonarrate-docx-host .autonarrate-docx th {
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
+  word-break: normal !important;
+  overflow-wrap: break-word;
+}
+
+/* Neutralize Tailwind preflight `img, svg { display: block; max-width: 100%; height: auto; vertical-align: middle }`
+   which collapses floating wp:anchor (wrapNone) 0px-container header/body images and distorts inline/table media */
+.autonarrate-docx-host .autonarrate-docx img,
+.autonarrate-docx-host .autonarrate-docx svg {
+  max-width: none !important;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+/* Preserve docx-preview's <w:pgMar>-computed header/footer offsets without collapsing top spacing */
+.autonarrate-docx-host .autonarrate-docx > header,
+.autonarrate-docx-host .autonarrate-docx > footer {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+/* Keep Word table cell measurements & centering faithful to OOXML <w:tblGrid>/<w:tcW>/<w:tblCellMar> */
+.autonarrate-docx-host .autonarrate-docx table {
+  border-collapse: collapse;
+  max-width: none;
+  table-layout: auto;
+}
+
+.autonarrate-docx-host .autonarrate-docx table[style*="table-layout: fixed"] {
+  table-layout: fixed;
+}
+
+.autonarrate-docx-host .autonarrate-docx td,
+.autonarrate-docx-host .autonarrate-docx th {
+  box-sizing: border-box;
 }
 
 @media (prefers-reduced-motion: reduce) {

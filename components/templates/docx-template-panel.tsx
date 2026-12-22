@@ -102,19 +102,19 @@ export function DocxImportCard({ onImported }: DocxImportCardProps) {
             {success}
           </Alert>
         )}
-        <form onSubmit={handleImport} className="grid gap-4 sm:grid-cols-2">
-          <div>
+        <form onSubmit={handleImport} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="min-w-0">
             <FieldLabel htmlFor="docx_file">Word Template (.docx)</FieldLabel>
             <input
               id="docx_file"
               type="file"
               accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={handleFileChange}
-              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 file:mr-3 file:rounded-lg file:border-0 file:bg-[#1D63ED] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-blue-700"
+              className="mt-1.5 block w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#1D63ED] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-blue-700 sm:text-xs"
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <FieldLabel htmlFor="docx_name">Template Name</FieldLabel>
             <Input
               id="docx_name"
@@ -124,18 +124,22 @@ export function DocxImportCard({ onImported }: DocxImportCardProps) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+          <div className="flex min-w-0 flex-col gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <label className="flex items-center gap-2 text-xs text-slate-700">
               <input
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-[#1D63ED] text-[#1D63ED] focus:ring-blue-500"
+                className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1D63ED] text-[#1D63ED] focus:ring-blue-500"
               />
-              Set as default template for daily reports
+              <span>Set as default template for daily reports</span>
             </label>
 
-            <Button type="submit" disabled={uploading || !file}>
+            <Button
+              type="submit"
+              disabled={uploading || !file}
+              className="w-full sm:w-auto"
+            >
               {uploading ? "Importing DOCX..." : "Upload Original DOCX"}
             </Button>
           </div>
@@ -304,12 +308,13 @@ export function DocxMappingEditor({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <CardTitle>Original DOCX Preview &amp; Field Mapping</CardTitle>
-            <CardDescription>
-              File: <strong>{template.source_docx_name}</strong> · Immutable
-              original preserved in private storage
+            <CardDescription className="break-words">
+              File:{" "}
+              <strong className="break-all">{template.source_docx_name}</strong>{" "}
+              · Immutable original preserved in private storage
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -319,11 +324,17 @@ export function DocxMappingEditor({
                 size="sm"
                 onClick={handleAutoMatchProfile}
                 disabled={saving}
+                className="min-h-[38px]"
               >
                 Auto-Match My Details
               </Button>
             )}
-            <Button size="sm" onClick={handleSaveMapping} disabled={saving}>
+            <Button
+              size="sm"
+              onClick={handleSaveMapping}
+              disabled={saving}
+              className="min-h-[38px]"
+            >
               {saving ? "Saving mapping..." : "Save Field Mapping"}
             </Button>
           </div>
@@ -362,13 +373,13 @@ export function DocxMappingEditor({
             )}
 
             {/* Collapsible Structure Preview */}
-            <details className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+            <details className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
               <summary className="cursor-pointer font-medium text-slate-800">
                 Inspect extracted paragraphs &amp; tables (for exact index
                 mapping)
               </summary>
-              <div className="mt-3 grid gap-4 md:grid-cols-2">
-                <div className="max-h-56 overflow-y-auto space-y-1 rounded bg-white p-2.5 ring-1 ring-slate-200">
+              <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="max-h-56 min-w-0 overflow-auto space-y-1 rounded bg-white p-2.5 ring-1 ring-slate-200">
                   <p className="font-semibold text-slate-700">Paragraphs</p>
                   {structure.paragraphs.map((p) => (
                     <p key={p.index} className="truncate text-[11px] text-slate-600">
@@ -379,10 +390,10 @@ export function DocxMappingEditor({
                     </p>
                   ))}
                 </div>
-                <div className="max-h-56 overflow-y-auto space-y-2 rounded bg-white p-2.5 ring-1 ring-slate-200">
+                <div className="max-h-56 min-w-0 overflow-auto space-y-2 rounded bg-white p-2.5 ring-1 ring-slate-200">
                   <p className="font-semibold text-slate-700">Tables</p>
                   {structure.tables.map((t) => (
-                    <div key={t.index} className="text-[11px] text-slate-600">
+                    <div key={t.index} className="min-w-0 text-[11px] text-slate-600">
                       <p className="font-mono font-semibold text-slate-800">
                         Table #{t.index} ({t.rowCount}×{t.colCount})
                       </p>
@@ -464,7 +475,7 @@ export function DocxMappingEditor({
                           searchText: "",
                         });
                     }}
-                    className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs sm:col-span-3"
+                    className="w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-base sm:col-span-3 sm:py-1.5 sm:text-xs"
                   >
                     <option value="none">Unmapped</option>
                     <option value="table_cell">Table Cell</option>
@@ -472,7 +483,7 @@ export function DocxMappingEditor({
                     <option value="search_replace">Sample Text Replace</option>
                   </select>
 
-                  <div className="flex flex-wrap items-center gap-2 sm:col-span-6">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 sm:col-span-6">
                     {current?.kind === "table_cell" && (
                       <>
                         <label className="text-[11px] text-slate-600">
@@ -530,7 +541,7 @@ export function DocxMappingEditor({
                               prefixLabel: e.target.value || undefined,
                             })
                           }
-                          className="min-w-[140px] flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                          className="w-full min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-base sm:min-w-[140px] sm:py-1 sm:text-xs"
                         />
                       </>
                     )}
@@ -562,7 +573,7 @@ export function DocxMappingEditor({
                               prefixLabel: e.target.value || undefined,
                             })
                           }
-                          className="min-w-[140px] flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                          className="w-full min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-base sm:min-w-[140px] sm:py-1 sm:text-xs"
                         />
                       </>
                     )}

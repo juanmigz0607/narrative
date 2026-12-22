@@ -555,9 +555,9 @@ export function ReportWorkspace({
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Main Column: Activity Inputs + Photos */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>Daily Activity Log</CardTitle>
@@ -604,7 +604,7 @@ export function ReportWorkspace({
                       setTemplateId(e.target.value);
                       setIsDirty(true);
                     }}
-                    className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-base text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-sm"
                   >
                     <option value="">No template selected</option>
                     {templates.map((tpl) => (
@@ -795,7 +795,7 @@ export function ReportWorkspace({
         </div>
 
         {/* Side Column: Selected Template Structure */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Selected Template Outline</CardTitle>

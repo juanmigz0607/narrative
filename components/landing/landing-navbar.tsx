@@ -102,56 +102,66 @@ export function LandingNavbar({ isAuthenticated }: LandingNavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-5 py-4 md:hidden">
-          <div className="flex flex-col space-y-2.5 text-sm font-medium text-slate-700">
-            <a
-              href="#features"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2 hover:bg-blue-50"
-            >
-              Features
-            </a>
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2 hover:bg-blue-50"
-            >
-              How It Works
-            </a>
-            <a
-              href="#faq"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2 hover:bg-blue-50"
-            >
-              FAQ
-            </a>
-            <div className="flex flex-col gap-2 pt-2">
-              {isAuthenticated ? (
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
-                >
-                  Dashboard
-                </Link>
-              ) : (
-                <>
+        <>
+          <div
+            className="fixed inset-0 top-[72px] z-20 bg-slate-900/20 backdrop-blur-[1px] md:hidden"
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative z-30 border-t border-slate-100 bg-white px-5 py-4 shadow-sm md:hidden">
+            <div className="flex flex-col space-y-2 text-sm font-medium text-slate-700">
+              <a
+                href="#features"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[42px] items-center rounded-lg px-3 py-2 hover:bg-blue-50"
+              >
+                Features
+              </a>
+              <a
+                href="#how-it-works"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[42px] items-center rounded-lg px-3 py-2 hover:bg-blue-50"
+              >
+                How It Works
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[42px] items-center rounded-lg px-3 py-2 hover:bg-blue-50"
+              >
+                FAQ
+              </a>
+              <div className="flex flex-col gap-2 pt-2">
+                {isAuthenticated ? (
                   <Link
-                    href="/login"
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-[#CBD5E1] bg-white px-5 text-sm font-semibold text-slate-800"
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
                   >
-                    Log In
+                    Dashboard
                   </Link>
-                  <Link
-                    href="/register"
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex h-11 items-center justify-center rounded-full border border-[#CBD5E1] bg-white px-5 text-sm font-semibold text-slate-800"
+                    >
+                      Log In
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B57D0] px-5 text-sm font-semibold text-white"
+                    >
+                      Sign Up
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </header>
   );

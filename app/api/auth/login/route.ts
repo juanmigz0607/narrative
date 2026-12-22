@@ -3,6 +3,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  SESSION_ONLY_COOKIE_NAME,
+  applySessionPersistenceToCookieOptions,
+  getClearSessionOnlyPreferenceCookieOptions,
+  getSessionOnlyPreferenceCookieOptions,
+} from "@/lib/supabase/session-persistence";
 import { loginSchema } from "@/lib/validations/auth";
 
 type CookieToSet = {
@@ -43,6 +49,7 @@ export async function POST(request: Request) {
   const cookieStore = await cookies();
   const { url, publishableKey } = getSupabaseEnv();
   const rememberMe = parsed.data.rememberMe ?? true;
+  const sessionOnly = !rememberMe;
 
   const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
@@ -51,15 +58,11 @@ export async function POST(request: Request) {
       },
       setAll(cookiesToSet: CookieToSet[]) {
         cookiesToSet.forEach(({ name, value, options }) => {
-          if (rememberMe) {
-            cookieStore.set(name, value, options);
-          } else {
-            // Session-only cookie: omit maxAge and expires so it clears when browser closes
-            const { maxAge: _m, expires: _e, ...sessionOptions } = options;
-            void _m;
-            void _e;
-            cookieStore.set(name, value, sessionOptions);
-          }
+          cookieStore.set(
+            name,
+            value,
+            applySessionPersistenceToCookieOptions(options, sessionOnly)
+          );
         });
       },
     },
@@ -79,6 +82,20 @@ export async function POST(request: Request) {
           : "Invalid email or password.",
       },
       { status: 401 }
+    );
+  }
+
+  if (sessionOnly) {
+    cookieStore.set(
+      SESSION_ONLY_COOKIE_NAME,
+      "1",
+      getSessionOnlyPreferenceCookieOptions()
+    );
+  } else {
+    cookieStore.set(
+      SESSION_ONLY_COOKIE_NAME,
+      "",
+      getClearSessionOnlyPreferenceCookieOptions()
     );
   }
 

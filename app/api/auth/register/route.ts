@@ -3,28 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { registerSchema } from "@/lib/validations/auth";
 
-function splitCourseAndSection(raw: string): {
-  course: string;
-  section: string;
-} {
-  const cleaned = raw.trim();
-  const dashMatch = /^(.+?)\s*[-–—/|]\s*(.+)$/.exec(cleaned);
-  if (dashMatch) {
-    return {
-      course: dashMatch[1].trim().slice(0, 160),
-      section: dashMatch[2].trim().slice(0, 60),
-    };
-  }
-  const tokens = cleaned.split(/\s+/);
-  if (tokens.length >= 2) {
-    return {
-      course: tokens[0].slice(0, 160),
-      section: tokens.slice(1).join(" ").slice(0, 60),
-    };
-  }
-  return { course: cleaned.slice(0, 160), section: "" };
-}
-
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
@@ -61,9 +39,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const { course, section } = splitCourseAndSection(parsed.data.courseSection);
-  const campus = parsed.data.campus?.trim() ?? "";
-
   const supabase = await createClient();
   const origin =
     process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(request.url).origin;
@@ -74,9 +49,6 @@ export async function POST(request: Request) {
     options: {
       data: {
         full_name: parsed.data.fullName,
-        course,
-        section,
-        campus,
       },
       emailRedirectTo: `${origin.replace(/\/$/, "")}/api/auth/callback?next=/dashboard`,
     },
@@ -131,7 +103,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Ensure profile fields are saved when a session is immediately active.
+  // Ensure profile name is saved when a session is immediately active.
   if (data.user && data.session) {
     await supabase
       .from("profiles")
@@ -139,9 +111,6 @@ export async function POST(request: Request) {
         {
           id: data.user.id,
           full_name: parsed.data.fullName,
-          course,
-          section,
-          campus,
         },
         { onConflict: "id" }
       );

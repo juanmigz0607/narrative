@@ -279,14 +279,14 @@ export function TemplateManager({
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Saved Templates List */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
             Saved Templates ({templates.length})
           </h2>
-          <Button size="sm" onClick={startNewTemplate}>
+          <Button size="sm" onClick={startNewTemplate} className="min-h-[38px]">
             + New Template
           </Button>
         </div>
@@ -337,12 +337,13 @@ export function TemplateManager({
                   </p>
                 </button>
 
-                <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={busyId === tpl.id}
                     onClick={() => void handleDuplicate(tpl.id)}
+                    className="min-h-[38px]"
                   >
                     Duplicate
                   </Button>
@@ -351,7 +352,7 @@ export function TemplateManager({
                     size="sm"
                     disabled={busyId === tpl.id || templates.length <= 1}
                     onClick={() => void handleDelete(tpl.id)}
-                    className="text-red-600 hover:bg-red-50"
+                    className="min-h-[38px] text-red-600 hover:bg-red-50"
                   >
                     Delete
                   </Button>
@@ -363,7 +364,7 @@ export function TemplateManager({
       </div>
 
       {/* Template Editor */}
-      <form onSubmit={handleSave} className="space-y-6 lg:col-span-2" noValidate>
+      <form onSubmit={handleSave} className="min-w-0 space-y-6 lg:col-span-2" noValidate>
         {error && <Alert variant="error">{error}</Alert>}
         {success && <Alert variant="success">{success}</Alert>}
 

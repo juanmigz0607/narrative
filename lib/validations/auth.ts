@@ -24,17 +24,6 @@ export const registerSchema = z
       .trim()
       .min(1, "Student email is required.")
       .email("Enter a valid email address."),
-    courseSection: z
-      .string()
-      .trim()
-      .min(2, "Course and section is required.")
-      .max(120, "Course and section must be 120 characters or fewer."),
-    campus: z
-      .string()
-      .trim()
-      .max(120, "Campus must be 120 characters or fewer.")
-      .optional()
-      .default(""),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters.")

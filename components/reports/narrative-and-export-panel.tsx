@@ -68,6 +68,7 @@ export function NarrativeAndExportPanel({
     fileName: string;
   } | null>(null);
   const previewContainerRef = useRef<HTMLDivElement | null>(null);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [exportWarnings, setExportWarnings] = useState<string[]>([]);
@@ -216,6 +217,17 @@ export function NarrativeAndExportPanel({
   }
 
   useEffect(() => {
+    if (!previewOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreviewOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewOpen]);
+
+  useEffect(() => {
     if (!previewOpen || !previewDocx || !previewContainerRef.current) return;
     let cancelled = false;
     const container = previewContainerRef.current;
@@ -228,13 +240,20 @@ export function NarrativeAndExportPanel({
         await renderAsync(previewDocx.blob, container, undefined, {
           className: "autonarrate-docx",
           inWrapper: true,
-          ignoreWidth: false,
-          ignoreHeight: false,
+          breakPages: true,
           renderHeaders: true,
           renderFooters: true,
           renderFootnotes: true,
-          breakPages: true,
+          renderEndnotes: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          ignoreFonts: false,
+          useBase64URL: true,
         });
+        if (!cancelled && previewScrollRef.current) {
+          previewScrollRef.current.scrollTop = 0;
+          previewScrollRef.current.scrollLeft = 0;
+        }
       } catch {
         if (!cancelled) {
           setPreviewError(
@@ -466,7 +485,7 @@ export function NarrativeAndExportPanel({
                   {(() => {
                     const parsedTime = parseWorkTimeRange(structured.time);
                     return (
-                      <div className="mt-1 grid grid-cols-2 gap-2">
+                      <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <div>
                           <label
                             htmlFor="ai_time_in"
@@ -725,72 +744,80 @@ export function NarrativeAndExportPanel({
             role="dialog"
             aria-modal="true"
             aria-label="Actual DOCX Document Preview"
-            className="fixed inset-0 z-50 flex flex-col bg-slate-900/55 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs sm:p-4"
           >
-            {/* Modal Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
-                  Actual DOCX Preview
-                </p>
-                <p className="truncate text-xs text-slate-500">
-                  {previewDocx?.fileName ||
-                    selectedTemplate?.source_docx_name ||
-                    "Generated Word Document"}{" "}
-                  · Rendered directly from the exported .docx file
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  disabled={!previewDocx || previewLoading}
-                  onClick={handleDownloadPreviewedDocx}
-                >
-                  Download DOCX
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={!hasOriginalDocx || exporting !== null}
-                  onClick={() => void handleExport("pdf")}
-                >
-                  {exporting === "pdf" ? "Converting PDF..." : "Export PDF"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPreviewOpen(false)}
-                >
-                  Close
-                </Button>
-              </div>
-            </div>
-
-            {/* Rendered Word Document Canvas */}
-            <div className="flex-1 overflow-auto bg-[#E8EEF7] px-3 py-6 sm:px-6">
-              {previewLoading && (
-                <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
-                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1D63ED] border-t-transparent" />
-                  <p className="mt-3 text-sm font-medium text-slate-800">
-                    Building actual Word document preview…
+            <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-[92dvh] sm:w-[95vw] sm:max-w-6xl sm:rounded-2xl">
+              {/* Modal Top Bar (non-overlapping, shrink-0) */}
+              <div className="shrink-0 flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-900">
+                    Actual DOCX Preview
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Populating your original DOCX template with your details,
-                    narrative, and photos.
+                  <p className="truncate text-xs text-slate-500">
+                    {previewDocx?.fileName ||
+                      selectedTemplate?.source_docx_name ||
+                      "Generated Word Document"}{" "}
+                    · Rendered directly from the exported .docx file
                   </p>
                 </div>
-              )}
-
-              {previewError && (
-                <div className="mx-auto max-w-xl">
-                  <Alert variant="error">{previewError}</Alert>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    disabled={!previewDocx || previewLoading}
+                    onClick={handleDownloadPreviewedDocx}
+                    className="min-h-[38px]"
+                  >
+                    Download DOCX
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!hasOriginalDocx || exporting !== null}
+                    onClick={() => void handleExport("pdf")}
+                    className="min-h-[38px]"
+                  >
+                    {exporting === "pdf" ? "Converting PDF..." : "Export PDF"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setPreviewOpen(false)}
+                    className="min-h-[38px]"
+                  >
+                    Close
+                  </Button>
                 </div>
-              )}
+              </div>
 
+              {/* Rendered Word Document Canvas (independent scroll viewport, never clips top/left) */}
               <div
-                ref={previewContainerRef}
-                className={`mx-auto w-full ${previewLoading || previewError ? "hidden" : ""}`}
-              />
+                ref={previewScrollRef}
+                className="min-h-0 flex-1 overflow-auto bg-[#E8EEF7] px-3 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12"
+              >
+                {previewLoading && (
+                  <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+                    <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1D63ED] border-t-transparent" />
+                    <p className="mt-3 text-sm font-medium text-slate-800">
+                      Building actual Word document preview…
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Populating your original DOCX template with your details,
+                      narrative, and photos.
+                    </p>
+                  </div>
+                )}
+
+                {previewError && (
+                  <div className="mx-auto max-w-xl">
+                    <Alert variant="error">{previewError}</Alert>
+                  </div>
+                )}
+
+                <div
+                  ref={previewContainerRef}
+                  className={`autonarrate-docx-host mx-auto w-fit min-w-full ${previewLoading || previewError ? "hidden" : ""}`}
+                />
+              </div>
             </div>
           </div>
         )}

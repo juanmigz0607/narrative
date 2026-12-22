@@ -22,10 +22,10 @@ export function AuthSplitShell({
   children,
 }: AuthSplitShellProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F7FB] px-4 py-8">
+    <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#F4F7FB] px-4 py-6 sm:py-8">
       <div className="animate-entrance grid w-full max-w-[900px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.08)] md:grid-cols-12">
         {/* Left Dark-Blue Branding Panel with Campus Building Background */}
-        <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden bg-[#0A358A] text-white md:col-span-5 md:min-h-[540px]">
+        <div className="relative flex min-h-[168px] flex-col justify-between overflow-hidden bg-[#0A358A] text-white md:col-span-5 md:min-h-[540px]">
           {/* Campus Building Photo at Bottom */}
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-cover bg-bottom bg-no-repeat"
@@ -43,30 +43,30 @@ export function AuthSplitShell({
           />
 
           {/* Centered Logo & Branding Copy */}
-          <div className="relative z-10 flex flex-col items-center px-6 pt-11 text-center md:pt-14">
+          <div className="relative z-10 flex flex-col items-center px-5 pt-6 pb-4 text-center md:px-6 md:pt-14 md:pb-0">
             <Link
               href="/"
               aria-label="AutoNarrate Home"
               className="inline-flex flex-col items-center transition-opacity hover:opacity-95"
             >
               <BrandIcon size="lg" inverted />
-              <span className="mt-3 text-[29px] font-bold tracking-tight text-white">
+              <span className="mt-2 text-2xl font-bold tracking-tight text-white md:mt-3 md:text-[29px]">
                 AutoNarrate
               </span>
             </Link>
 
-            <p className="mt-2.5 max-w-[230px] whitespace-pre-line text-[14.5px] font-medium leading-snug text-blue-50">
+            <p className="mt-1.5 max-w-[260px] whitespace-pre-line text-[13.5px] font-medium leading-snug text-blue-50 md:mt-2.5 md:max-w-[230px] md:text-[14.5px]">
               {panelTitle}
             </p>
             {panelSubtitle && (
-              <p className="mt-1 max-w-[250px] text-[12.5px] leading-snug text-blue-100/90">
+              <p className="mt-1 max-w-[250px] text-[12px] leading-snug text-blue-100/90 md:text-[12.5px]">
                 {panelSubtitle}
               </p>
             )}
           </div>
 
           {/* Bottom-Left Shield Security Message */}
-          <div className="relative z-10 flex items-center gap-3 px-6 pt-6 pb-6">
+          <div className="relative z-10 hidden items-center gap-3 px-6 pt-6 pb-6 md:flex">
             <svg
               className="h-7 w-7 shrink-0 text-blue-100"
               viewBox="0 0 24 24"
@@ -92,9 +92,9 @@ export function AuthSplitShell({
         </div>
 
         {/* Right White Form Panel */}
-        <div className="flex flex-col justify-center bg-white px-6 py-8 sm:px-10 sm:py-9 md:col-span-7">
+        <div className="flex min-w-0 flex-col justify-center bg-white px-5 py-6 sm:px-10 sm:py-9 md:col-span-7">
           <div className="mb-5">
-            <h1 className="text-[26px] font-bold tracking-tight text-[#0F172A]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-[26px]">
               {formTitle}
             </h1>
             <p className="mt-1 text-[13.5px] text-[#334155]">{formSubtitle}</p>

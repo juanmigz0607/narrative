@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  SESSION_ONLY_COOKIE_NAME,
+  getClearSessionOnlyPreferenceCookieOptions,
+} from "@/lib/supabase/session-persistence";
 
 export async function POST() {
   if (!isSupabaseConfigured()) {
@@ -16,6 +21,13 @@ export async function POST() {
       { status: 500 }
     );
   }
+
+  const cookieStore = await cookies();
+  cookieStore.set(
+    SESSION_ONLY_COOKIE_NAME,
+    "",
+    getClearSessionOnlyPreferenceCookieOptions()
+  );
 
   return NextResponse.json({ ok: true });
 }

@@ -181,7 +181,7 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFF] lg:flex">
+    <div className="min-h-dvh w-full max-w-full bg-[#F8FAFF] lg:flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden transition-[width] duration-200 ease-out lg:flex lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-200/80 lg:bg-white ${
@@ -298,8 +298,8 @@ export function AppShell({
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -373,13 +373,16 @@ export function AppShell({
           </div>
 
           {/* Account / Profile Menu */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
-              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setAccountMenuOpen((prev) => !prev);
+              }}
               aria-expanded={accountMenuOpen}
               aria-haspopup="menu"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-3 text-left transition-colors hover:border-blue-200 hover:bg-blue-50/40"
+              className="flex min-h-[40px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-2.5 text-left transition-colors hover:border-blue-200 hover:bg-blue-50/40 sm:gap-2.5 sm:pr-3"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF4FF] text-xs font-semibold text-[#1D63ED] ring-1 ring-blue-100">
                 {initials}
@@ -402,68 +405,83 @@ export function AppShell({
             </button>
 
             {accountMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/80 bg-white py-1.5 shadow-lg shadow-slate-900/5"
-              >
-                <div className="border-b border-slate-100 px-3.5 py-2">
-                  <p className="truncate text-sm font-semibold text-slate-900">
-                    {displayName}
-                  </p>
-                  <p className="truncate text-xs text-slate-500">
-                    {accountLabel}
-                  </p>
-                </div>
-                <Link
-                  href="/settings"
-                  role="menuitem"
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  aria-hidden="true"
                   onClick={() => setAccountMenuOpen(false)}
-                  className="block px-3.5 py-2 text-sm text-slate-700 hover:bg-[#EEF4FF] hover:text-[#1D63ED]"
+                />
+                <div
+                  role="menu"
+                  className="absolute right-0 z-30 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white py-1.5 shadow-lg shadow-slate-900/5"
                 >
-                  Profile Settings
-                </Link>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={loggingOut}
-                  onClick={handleLogout}
-                  className="block w-full px-3.5 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
-                >
-                  {loggingOut ? "Signing out..." : "Sign out"}
-                </button>
-              </div>
+                  <div className="border-b border-slate-100 px-3.5 py-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {displayName}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {accountLabel}
+                    </p>
+                  </div>
+                  <Link
+                    href="/settings"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block px-3.5 py-2.5 text-sm text-slate-700 hover:bg-[#EEF4FF] hover:text-[#1D63ED]"
+                  >
+                    Profile Settings
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={loggingOut}
+                    onClick={handleLogout}
+                    className="block w-full px-3.5 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {loggingOut ? "Signing out..." : "Sign out"}
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </header>
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-b border-slate-200/80 bg-white px-4 py-3 lg:hidden">
-            <nav className="space-y-1" aria-label="Mobile navigation">
-              {NAV_ITEMS.map((item) => {
-                const active =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-[#EEF4FF] text-[#1D63ED]"
-                        : "text-slate-600 hover:bg-[#F8FAFF] hover:text-slate-900"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+          <>
+            <div
+              className="fixed inset-0 top-16 z-10 bg-slate-900/20 backdrop-blur-[1px] lg:hidden"
+              aria-hidden="true"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div className="relative z-20 border-b border-slate-200/80 bg-white px-4 py-3 shadow-sm lg:hidden">
+              <nav className="space-y-1" aria-label="Mobile navigation">
+                {NAV_ITEMS.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`group flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-[#EEF4FF] text-[#1D63ED]"
+                          : "text-slate-600 hover:bg-[#F8FAFF] hover:text-slate-900"
+                      }`}
+                    >
+                      <NavIcon href={item.href} active={active} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          </>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
       </div>

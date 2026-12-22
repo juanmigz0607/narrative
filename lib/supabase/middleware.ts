@@ -2,6 +2,10 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  applySessionPersistenceToCookieOptions,
+  isSessionOnlyPreference,
+} from "@/lib/supabase/session-persistence";
 
 type CookieToSet = {
   name: string;
@@ -29,6 +33,8 @@ export async function updateSession(request: NextRequest) {
 
   const { url, publishableKey } = getSupabaseEnv();
 
+  const sessionOnly = isSessionOnlyPreference(request.cookies.getAll());
+
   const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
@@ -42,7 +48,11 @@ export async function updateSession(request: NextRequest) {
           request,
         });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
+          supabaseResponse.cookies.set(
+            name,
+            value,
+            applySessionPersistenceToCookieOptions(options, sessionOnly)
+          )
         );
       },
     },

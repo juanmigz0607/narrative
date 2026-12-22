@@ -6,7 +6,7 @@ export function Card({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-sm ${className}`}
+      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/80 bg-white shadow-sm ${className}`}
       {...props}
     />
   );
@@ -16,7 +16,12 @@ export function CardHeader({
   className = "",
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`px-6 pt-6 pb-3 ${className}`} {...props} />;
+  return (
+    <div
+      className={`px-4 pt-5 pb-3 sm:px-6 sm:pt-6 ${className}`}
+      {...props}
+    />
+  );
 }
 
 export function CardTitle({
@@ -44,5 +49,5 @@ export function CardContent({
   className = "",
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`px-6 pb-6 ${className}`} {...props} />;
+  return <div className={`px-4 pb-5 sm:px-6 sm:pb-6 ${className}`} {...props} />;
 }

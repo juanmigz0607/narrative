@@ -6,25 +6,6 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { FieldError } from "@/components/ui/input";
 
-const COURSE_SECTION_OPTIONS = [
-  "BSIT 4-A",
-  "BSIT 4-B",
-  "BSIT 4-C",
-  "BSIT 4-D",
-  "BSCS 4-A",
-  "BSCS 4-B",
-  "BSIS 4-A",
-  "BSCpE 4-A",
-];
-
-const CAMPUS_OPTIONS = [
-  "MV Campus (Main)",
-  "Bulacan Campus",
-  "San Agustin Campus",
-  "Novaliches Campus",
-  "Other Campus",
-];
-
 function EyeToggleIcon({ visible }: { visible: boolean }) {
   if (visible) {
     return (
@@ -66,9 +47,6 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [courseSection, setCourseSection] = useState("");
-  const [customCourseMode, setCustomCourseMode] = useState(false);
-  const [campus, setCampus] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -95,8 +73,6 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
         body: JSON.stringify({
           fullName,
           email,
-          courseSection,
-          campus,
           password,
           confirmPassword,
         }),
@@ -129,7 +105,7 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
       {error && <Alert variant="error">{error}</Alert>}
       {confirmationMessage && (
         <Alert variant="success">{confirmationMessage}</Alert>
@@ -163,7 +139,7 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
             placeholder="Full Name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="block h-10 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+            className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:h-10 sm:text-sm"
           />
         </div>
         <FieldError message={fieldErrors.fullName?.[0]} />
@@ -197,144 +173,10 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
             placeholder="Student Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="block h-10 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+            className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:h-10 sm:text-sm"
           />
         </div>
         <FieldError message={fieldErrors.email?.[0]} />
-      </div>
-
-      {/* Course & Section */}
-      <div>
-        <label htmlFor="reg_courseSection" className="sr-only">
-          Course &amp; Section
-        </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
-            </svg>
-          </span>
-          {customCourseMode ? (
-            <input
-              id="reg_courseSection"
-              name="courseSection"
-              type="text"
-              required
-              placeholder="Course & Section (e.g., BSIT 4-A)"
-              value={courseSection}
-              onChange={(e) => setCourseSection(e.target.value)}
-              className="block h-10 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
-            />
-          ) : (
-            <>
-              <select
-                id="reg_courseSection"
-                name="courseSection"
-                required
-                value={courseSection}
-                onChange={(e) => {
-                  if (e.target.value === "__custom__") {
-                    setCustomCourseMode(true);
-                    setCourseSection("");
-                  } else {
-                    setCourseSection(e.target.value);
-                  }
-                }}
-                className={`block h-10 w-full appearance-none rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-9 text-sm transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 ${
-                  courseSection ? "text-slate-900" : "text-slate-400"
-                }`}
-              >
-                <option value="" disabled>
-                  Course &amp; Section
-                </option>
-                {COURSE_SECTION_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="text-slate-900">
-                    {opt}
-                  </option>
-                ))}
-                <option value="__custom__" className="text-slate-900">
-                  Other Course &amp; Section...
-                </option>
-              </select>
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
-                <svg
-                  className="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </span>
-            </>
-          )}
-        </div>
-        <FieldError message={fieldErrors.courseSection?.[0]} />
-      </div>
-
-      {/* Campus */}
-      <div>
-        <label htmlFor="reg_campus" className="sr-only">
-          Campus
-        </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <line x1="3" y1="22" x2="21" y2="22" />
-              <line x1="6" y1="18" x2="6" y2="11" />
-              <line x1="10" y1="18" x2="10" y2="11" />
-              <line x1="14" y1="18" x2="14" y2="11" />
-              <line x1="18" y1="18" x2="18" y2="11" />
-              <polygon points="12 2 20 7 4 7" />
-            </svg>
-          </span>
-          <select
-            id="reg_campus"
-            name="campus"
-            value={campus}
-            onChange={(e) => setCampus(e.target.value)}
-            className={`block h-10 w-full appearance-none rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-9 text-sm transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 ${
-              campus ? "text-slate-900" : "text-slate-400"
-            }`}
-          >
-            <option value="">Campus</option>
-            {CAMPUS_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="text-slate-900">
-                {opt}
-              </option>
-            ))}
-          </select>
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </span>
-        </div>
-        <FieldError message={fieldErrors.campus?.[0]} />
       </div>
 
       {/* Password */}
@@ -365,7 +207,7 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="block h-10 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+            className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:h-10 sm:text-sm"
           />
           <button
             type="button"
@@ -407,7 +249,7 @@ export function RegisterForm({ configured = true }: { configured?: boolean }) {
             placeholder="Confirm Password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="block h-10 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+            className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:h-10 sm:text-sm"
           />
           <button
             type="button"

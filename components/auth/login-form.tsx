@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  REMEMBERED_EMAIL_STORAGE_KEY,
+  SESSION_ONLY_COOKIE_NAME,
+} from "@/lib/supabase/session-persistence";
 import { sanitizeRedirectPath } from "@/lib/validations/auth";
 import { Alert } from "@/components/ui/alert";
 import { FieldError } from "@/components/ui/input";
@@ -52,6 +56,29 @@ function EyeToggleIcon({ visible }: { visible: boolean }) {
   );
 }
 
+const REMEMBERED_EMAIL_EVENT = "autonarrate-remembered-email-change";
+
+function subscribeRememberedEmail(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(REMEMBERED_EMAIL_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(REMEMBERED_EMAIL_EVENT, callback);
+  };
+}
+
+function getRememberedEmailSnapshot(): string {
+  try {
+    return window.localStorage.getItem(REMEMBERED_EMAIL_STORAGE_KEY)?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function getRememberedEmailServerSnapshot(): string {
+  return "";
+}
+
 export function LoginForm({
   nextPath = "/dashboard",
   initialError,
@@ -59,14 +86,24 @@ export function LoginForm({
   configured = true,
 }: LoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const storedEmail = useSyncExternalStore(
+    subscribeRememberedEmail,
+    getRememberedEmailSnapshot,
+    getRememberedEmailServerSnapshot
+  );
+  const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMeOverride, setRememberMeOverride] = useState<boolean | null>(
+    null
+  );
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const email = emailOverride ?? storedEmail;
+  const rememberMe = rememberMeOverride ?? Boolean(storedEmail);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,11 +111,22 @@ export function LoginForm({
     setError(null);
     setFieldErrors({});
 
+    const trimmedEmail = email.trim();
+
+    try {
+      if (!rememberMe) {
+        window.localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+        window.dispatchEvent(new Event(REMEMBERED_EMAIL_EVENT));
+      }
+    } catch {
+      // Ignore storage errors in restricted browser contexts.
+    }
+
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, rememberMe }),
+        body: JSON.stringify({ email: trimmedEmail, password, rememberMe }),
       });
 
       const data = await response.json();
@@ -91,10 +139,19 @@ export function LoginForm({
         return;
       }
 
-      const safeNext =
-        nextPath.startsWith("/") && !nextPath.startsWith("//")
-          ? nextPath
-          : "/dashboard";
+      if (rememberMe && trimmedEmail) {
+        try {
+          window.localStorage.setItem(
+            REMEMBERED_EMAIL_STORAGE_KEY,
+            trimmedEmail
+          );
+          window.dispatchEvent(new Event(REMEMBERED_EMAIL_EVENT));
+        } catch {
+          // Ignore storage errors in restricted browser contexts.
+        }
+      }
+
+      const safeNext = sanitizeRedirectPath(nextPath, "/dashboard");
       router.push(safeNext);
       router.refresh();
     } catch {
@@ -109,6 +166,14 @@ export function LoginForm({
     setGoogleLoading(true);
     setError(null);
     try {
+      const secureFlag =
+        window.location.protocol === "https:" ? "; Secure" : "";
+      if (rememberMe) {
+        document.cookie = `${SESSION_ONLY_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+      } else {
+        document.cookie = `${SESSION_ONLY_COOKIE_NAME}=1; Path=/; SameSite=Lax${secureFlag}`;
+      }
+
       const supabase = createClient();
       const safeNext = sanitizeRedirectPath(nextPath, "/dashboard");
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
@@ -159,8 +224,8 @@ export function LoginForm({
               required
               placeholder="Email Address"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+              onChange={(e) => setEmailOverride(e.target.value)}
+              className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:text-sm"
             />
           </div>
           <FieldError message={fieldErrors.email?.[0]} />
@@ -193,7 +258,7 @@ export function LoginForm({
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15"
+              className="block h-11 w-full rounded-lg border border-slate-200 bg-[#FAFBFD] pl-10 pr-10 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0D5BE1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D5BE1]/15 sm:text-sm"
             />
             <button
               type="button"
@@ -212,7 +277,7 @@ export function LoginForm({
             <input
               type="checkbox"
               checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
+              onChange={(e) => setRememberMeOverride(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B57D0] focus:ring-[#0B57D0]"
             />
             Remember me

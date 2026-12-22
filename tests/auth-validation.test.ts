@@ -7,14 +7,18 @@ import {
   registerSchema,
   sanitizeRedirectPath,
 } from "../lib/validations/auth.ts";
+import {
+  PERSISTENT_SESSION_MAX_AGE_SECONDS,
+  SESSION_ONLY_COOKIE_NAME,
+  applySessionPersistenceToCookieOptions,
+  isSessionOnlyPreference,
+} from "../lib/supabase/session-persistence.ts";
 
 describe("Student authentication & registration validation", () => {
-  it("accepts valid student registration with course/section and optional campus", () => {
+  it("accepts valid student registration without course/section or campus", () => {
     const res = registerSchema.safeParse({
       fullName: "Maria Clara Reyes",
       email: "maria.reyes@student.edu.ph",
-      courseSection: "BSIT 4-A",
-      campus: "Main Campus",
       password: "Password123",
       confirmPassword: "Password123",
     });
@@ -25,7 +29,6 @@ describe("Student authentication & registration validation", () => {
     const weak = registerSchema.safeParse({
       fullName: "Maria Clara",
       email: "maria@student.edu.ph",
-      courseSection: "BSIT 4-A",
       password: "onlyletters",
       confirmPassword: "onlyletters",
     });
@@ -34,7 +37,6 @@ describe("Student authentication & registration validation", () => {
     const mismatch = registerSchema.safeParse({
       fullName: "Maria Clara",
       email: "maria@student.edu.ph",
-      courseSection: "BSIT 4-A",
       password: "Password123",
       confirmPassword: "Password456",
     });
@@ -114,5 +116,52 @@ describe("Student authentication & registration validation", () => {
     } finally {
       (process.env as Record<string, string | undefined>).NODE_ENV = originalEnv;
     }
+  });
+
+  it("applies Remember Me persistence rules to Supabase SSR auth cookies", () => {
+    assert.equal(
+      isSessionOnlyPreference([
+        { name: SESSION_ONLY_COOKIE_NAME, value: "1" },
+      ]),
+      true
+    );
+    assert.equal(
+      isSessionOnlyPreference([
+        { name: SESSION_ONLY_COOKIE_NAME, value: "" },
+      ]),
+      false
+    );
+
+    // Unchecked (session-only): strip maxAge and expires
+    const sessionOpts = applySessionPersistenceToCookieOptions(
+      {
+        path: "/",
+        httpOnly: true,
+        maxAge: 3600,
+        expires: new Date(Date.now() + 3600_000),
+      },
+      true,
+      false
+    );
+    assert.equal("maxAge" in sessionOpts, false);
+    assert.equal("expires" in sessionOpts, false);
+    assert.equal(sessionOpts.secure, false);
+
+    // Checked (persistent): enforce 30-day maxAge and secure in production
+    const persistentOpts = applySessionPersistenceToCookieOptions(
+      { path: "/", httpOnly: true, maxAge: 3600 },
+      false,
+      true
+    );
+    assert.equal(persistentOpts.maxAge, PERSISTENT_SESSION_MAX_AGE_SECONDS);
+    assert.equal(persistentOpts.secure, true);
+
+    // Cookie deletions (maxAge: 0) are preserved even in session-only mode
+    const deleteOpts = applySessionPersistenceToCookieOptions(
+      { path: "/", maxAge: 0 },
+      true,
+      true
+    );
+    assert.equal(deleteOpts.maxAge, 0);
   });
 });

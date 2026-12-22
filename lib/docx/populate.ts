@@ -445,6 +445,85 @@ function nextDocPrId(doc: Document): number {
   return maxId + 1;
 }
 
+function readSectionPageMetricsDxa(body: Element): {
+  pageWidthDxa: number;
+  pageHeightDxa: number;
+  marginLeftDxa: number;
+  marginRightDxa: number;
+  marginTopDxa: number;
+  marginBottomDxa: number;
+  usableWidthDxa: number;
+  usableHeightDxa: number;
+} {
+  // Default US Letter (8.5in x 11in) with 1in margins in dxa (1440 dxa = 1 inch)
+  let pageWidthDxa = 12240;
+  let pageHeightDxa = 15840;
+  let marginLeftDxa = 1440;
+  let marginRightDxa = 1440;
+  let marginTopDxa = 1440;
+  let marginBottomDxa = 1440;
+
+  const sectPr = getDirectChildren(body, "sectPr")[0];
+  if (sectPr) {
+    const pgSz = getDirectChildren(sectPr, "pgSz")[0];
+    if (pgSz) {
+      const w = Number(pgSz.getAttribute("w:w"));
+      const h = Number(pgSz.getAttribute("w:h"));
+      if (Number.isFinite(w) && w > 0) pageWidthDxa = w;
+      if (Number.isFinite(h) && h > 0) pageHeightDxa = h;
+    }
+    const pgMar = getDirectChildren(sectPr, "pgMar")[0];
+    if (pgMar) {
+      const left = Number(pgMar.getAttribute("w:left"));
+      const right = Number(pgMar.getAttribute("w:right"));
+      const top = Number(pgMar.getAttribute("w:top"));
+      const bottom = Number(pgMar.getAttribute("w:bottom"));
+      if (Number.isFinite(left) && left >= 0) marginLeftDxa = left;
+      if (Number.isFinite(right) && right >= 0) marginRightDxa = right;
+      if (Number.isFinite(top) && top >= 0) marginTopDxa = top;
+      if (Number.isFinite(bottom) && bottom >= 0) marginBottomDxa = bottom;
+    }
+  }
+
+  return {
+    pageWidthDxa,
+    pageHeightDxa,
+    marginLeftDxa,
+    marginRightDxa,
+    marginTopDxa,
+    marginBottomDxa,
+    usableWidthDxa: Math.max(2880, pageWidthDxa - marginLeftDxa - marginRightDxa),
+    usableHeightDxa: Math.max(2880, pageHeightDxa - marginTopDxa - marginBottomDxa),
+  };
+}
+
+function paragraphHasManualPageBreak(p: Element): boolean {
+  const brs = p.getElementsByTagNameNS(WORD_NS, "br");
+  for (let i = 0; i < brs.length; i += 1) {
+    if (brs[i].getAttribute("w:type") === "page") return true;
+  }
+  return false;
+}
+
+function paragraphHasPageBreakBefore(p: Element): boolean {
+  const pPr = getDirectChildren(p, "pPr")[0];
+  if (!pPr) return false;
+  const pbb = getDirectChildren(pPr, "pageBreakBefore")[0];
+  if (!pbb) return false;
+  const val = pbb.getAttribute("w:val");
+  return val !== "0" && val !== "false";
+}
+
+function removeManualPageBreaksFromParagraph(p: Element): void {
+  const brs = p.getElementsByTagNameNS(WORD_NS, "br");
+  for (let i = brs.length - 1; i >= 0; i -= 1) {
+    const br = brs[i];
+    if (br.getAttribute("w:type") === "page" && br.parentNode) {
+      br.parentNode.removeChild(br);
+    }
+  }
+}
+
 /**
  * Creates a working copy of the uploaded DOCX template in memory and surgically
  * populates only the mapped fields, daily log table, and photo documentation region.
@@ -604,7 +683,8 @@ export async function populateOriginalDocx(
     let relCounter = nextRelationshipId(relsDoc);
     let docPrCounter = nextDocPrId(doc);
 
-    // Choose balanced photo box dimensions so all photos fit cleanly on 1 page
+    // Derive dynamic photo grid dimensions from the template's actual page size & margins
+    const pageMetrics = readSectionPageMetricsDxa(body);
     const isParagraphGrid = mapping.photo_area.kind === "paragraph_anchor";
     const photoCount = data.photos.length;
     const gridCols = !isParagraphGrid
@@ -614,35 +694,37 @@ export async function populateOriginalDocx(
         : photoCount <= 6
           ? 2
           : 3;
+    const gridRows = Math.max(1, Math.ceil(photoCount / gridCols));
 
-    const autoMaxW =
-      !isParagraphGrid
-        ? (mapping.photo_area.maxWidthInches ?? 2.8)
-        : photoCount <= 1
-          ? 4.2
-          : photoCount <= 2
-            ? 2.9
-            : photoCount <= 4
-              ? 2.8
-              : photoCount <= 6
-                ? 2.6
-                : 1.9;
+    const cellPadHorizontalDxa = 200; // 100 dxa left + 100 dxa right
+    const colWidthDxa = Math.floor(pageMetrics.usableWidthDxa / gridCols);
+    const usableCellWidthIn = Math.max(
+      1.2,
+      (colWidthDxa - cellPadHorizontalDxa) / 1440
+    );
+    // Reserve ~1.1in for section heading + row spacing + captions so photos fit comfortably
+    const usablePhotoAreaHeightIn = Math.max(
+      2.5,
+      pageMetrics.usableHeightDxa / 1440 - 1.1
+    );
+    const maxRowPhotoHeightIn = Math.max(
+      1.2,
+      usablePhotoAreaHeightIn / gridRows - 0.45
+    );
 
-    const autoMaxH =
-      !isParagraphGrid
-        ? (mapping.photo_area.maxHeightInches ?? 2.0)
-        : photoCount <= 1
-          ? 3.2
-          : photoCount <= 2
-            ? 2.6
-            : photoCount <= 4
-              ? 2.05
-              : photoCount <= 6
-                ? 1.5
-                : 1.35;
+    const maxW = isParagraphGrid
+      ? Math.min(
+          mapping.photo_area.maxWidthInches ?? usableCellWidthIn,
+          usableCellWidthIn
+        )
+      : (mapping.photo_area.maxWidthInches ?? 2.8);
 
-    const maxW = autoMaxW;
-    const maxH = autoMaxH;
+    const maxH = isParagraphGrid
+      ? Math.min(
+          mapping.photo_area.maxHeightInches ?? maxRowPhotoHeightIn,
+          maxRowPhotoHeightIn
+        )
+      : (mapping.photo_area.maxHeightInches ?? 2.0);
 
     const preparedPhotos = data.photos.map((photo, index) => {
       const ext =
@@ -747,53 +829,46 @@ export async function populateOriginalDocx(
           `Photo documentation anchor paragraph #${cfg.paragraphIndex} was not found.`
         );
       } else {
-        // Remove any standalone manual page-break paragraphs immediately preceding the
-        // Photo Documentation heading and replace with a single clean pageBreakBefore
-        // so there can never be a double page break (blank page).
-        for (let pIdx = cfg.paragraphIndex - 1; pIdx >= 0; pIdx -= 1) {
-          const candidateP = bodyParagraphs[pIdx];
-          const text = getParagraphText(candidateP).trim();
-          const hasDrawing =
-            candidateP.getElementsByTagNameNS(WORD_NS, "drawing").length > 0 ||
-            candidateP.getElementsByTagNameNS(WORD_NS, "pict").length > 0;
-          const hasSectPr =
-            candidateP.getElementsByTagNameNS(WORD_NS, "sectPr").length > 0;
-          if (text.length > 0 || hasDrawing || hasSectPr) break;
-
-          const brs = candidateP.getElementsByTagNameNS(WORD_NS, "br");
-          let hasPageBreak = false;
-          for (let i = 0; i < brs.length; i += 1) {
-            if (brs[i].getAttribute("w:type") === "page") {
-              hasPageBreak = true;
-              break;
-            }
-          }
-          if (hasPageBreak || text.length === 0) {
-            body.removeChild(candidateP);
-          }
-        }
-
+        // Preserve the template's own page-break behavior without stacking duplicate breaks.
+        // If the anchor already has pageBreakBefore AND a preceding empty paragraph has a manual
+        // <w:br w:type="page"/>, remove the redundant manual break to prevent a blank page.
         let anchorPPr = getDirectChildren(anchor, "pPr")[0];
         if (!anchorPPr) {
           anchorPPr = doc.createElementNS(WORD_NS, "w:pPr");
           anchor.insertBefore(anchorPPr, anchor.firstChild);
         }
-        if (getDirectChildren(anchorPPr, "pageBreakBefore").length === 0) {
-          anchorPPr.appendChild(
-            doc.createElementNS(WORD_NS, "w:pageBreakBefore")
-          );
-        }
         if (getDirectChildren(anchorPPr, "keepNext").length === 0) {
           anchorPPr.appendChild(doc.createElementNS(WORD_NS, "w:keepNext"));
         }
 
-        // Build a clean, centered, borderless photo grid table so all photos fit on 1 page
+        const anchorAlreadyBreaks = paragraphHasPageBreakBefore(anchor);
+        if (anchorAlreadyBreaks) {
+          for (let pIdx = cfg.paragraphIndex - 1; pIdx >= 0; pIdx -= 1) {
+            const candidateP = bodyParagraphs[pIdx];
+            const text = getParagraphText(candidateP).trim();
+            if (text.length > 0) {
+              removeManualPageBreaksFromParagraph(candidateP);
+              break;
+            }
+            if (paragraphHasManualPageBreak(candidateP)) {
+              body.removeChild(candidateP);
+            }
+          }
+        }
+
+        // Build a centered, fixed-layout, borderless photo grid table sized to the template's
+        // actual usable content width (<w:pgSz> minus <w:pgMar>) with explicit <w:tblGrid>.
         const gridTbl = doc.createElementNS(WORD_NS, "w:tbl");
         const tblPr = doc.createElementNS(WORD_NS, "w:tblPr");
+
         const tblW = doc.createElementNS(WORD_NS, "w:tblW");
-        tblW.setAttribute("w:w", "5000");
-        tblW.setAttribute("w:type", "pct");
+        tblW.setAttribute("w:w", String(pageMetrics.usableWidthDxa));
+        tblW.setAttribute("w:type", "dxa");
         tblPr.appendChild(tblW);
+
+        const tblLayout = doc.createElementNS(WORD_NS, "w:tblLayout");
+        tblLayout.setAttribute("w:type", "fixed");
+        tblPr.appendChild(tblLayout);
 
         const jc = doc.createElementNS(WORD_NS, "w:jc");
         jc.setAttribute("w:val", "center");
@@ -819,10 +894,10 @@ export async function populateOriginalDocx(
 
         const cellMar = doc.createElementNS(WORD_NS, "w:tblCellMar");
         for (const [side, val] of [
-          ["top", "40"],
-          ["bottom", "40"],
-          ["left", "60"],
-          ["right", "60"],
+          ["top", "60"],
+          ["bottom", "60"],
+          ["left", "100"],
+          ["right", "100"],
         ]) {
           const m = doc.createElementNS(WORD_NS, `w:${side}`);
           m.setAttribute("w:w", val);
@@ -832,7 +907,14 @@ export async function populateOriginalDocx(
         tblPr.appendChild(cellMar);
         gridTbl.appendChild(tblPr);
 
-        const colWidthPct = String(Math.floor(5000 / gridCols));
+        // Explicit <w:tblGrid> with equal column widths so Word and docx-preview align columns evenly
+        const tblGrid = doc.createElementNS(WORD_NS, "w:tblGrid");
+        for (let c = 0; c < gridCols; c += 1) {
+          const gridCol = doc.createElementNS(WORD_NS, "w:gridCol");
+          gridCol.setAttribute("w:w", String(colWidthDxa));
+          tblGrid.appendChild(gridCol);
+        }
+        gridTbl.appendChild(tblGrid);
 
         for (let i = 0; i < preparedPhotos.length; i += gridCols) {
           const tr = doc.createElementNS(WORD_NS, "w:tr");
@@ -844,8 +926,8 @@ export async function populateOriginalDocx(
             const tc = doc.createElementNS(WORD_NS, "w:tc");
             const tcPr = doc.createElementNS(WORD_NS, "w:tcPr");
             const tcW = doc.createElementNS(WORD_NS, "w:tcW");
-            tcW.setAttribute("w:w", colWidthPct);
-            tcW.setAttribute("w:type", "pct");
+            tcW.setAttribute("w:w", String(colWidthDxa));
+            tcW.setAttribute("w:type", "dxa");
             tcPr.appendChild(tcW);
             const vAlign = doc.createElementNS(WORD_NS, "w:vAlign");
             vAlign.setAttribute("w:val", "top");
@@ -904,9 +986,9 @@ export async function populateOriginalDocx(
     );
   }
 
-  // Maximize vertical spacing & eliminate blank pages:
-  // 1) Collapse consecutive empty spacer paragraphs in <w:body> (preserving any with drawings, section breaks, or page breaks).
-  const isRemovableEmptyParagraph = (el: Element): boolean => {
+  // Deduplicate stacked page breaks & strip trailing empty/page-break-only paragraphs
+  // while preserving the template's own intentional <w:spacing> and section structure.
+  const isEmptyParagraph = (el: Element): boolean => {
     const name = el.localName || el.nodeName.replace(/^.*:/, "");
     if (name !== "p") return false;
     if (getParagraphText(el).trim().length > 0) return false;
@@ -916,10 +998,6 @@ export async function populateOriginalDocx(
       el.getElementsByTagNameNS(WORD_NS, "sectPr").length > 0
     ) {
       return false;
-    }
-    const brs = el.getElementsByTagNameNS(WORD_NS, "br");
-    for (let i = 0; i < brs.length; i += 1) {
-      if (brs[i].getAttribute("w:type") === "page") return false;
     }
     return true;
   };
@@ -931,34 +1009,52 @@ export async function populateOriginalDocx(
   }
 
   let prevWasEmptyP = false;
+  let prevEndedWithPageBreak = false;
   for (let i = 0; i < allBodyChildren.length; i += 1) {
     const el = allBodyChildren[i];
-    if (isRemovableEmptyParagraph(el)) {
-      if (prevWasEmptyP) {
+    const name = el.localName || el.nodeName.replace(/^.*:/, "");
+    if (name !== "p") {
+      prevWasEmptyP = false;
+      prevEndedWithPageBreak = false;
+      continue;
+    }
+
+    const empty = isEmptyParagraph(el);
+    const hasManualBreak = paragraphHasManualPageBreak(el);
+    const hasBreakBefore = paragraphHasPageBreakBefore(el);
+
+    // Prevent double page breaks (e.g., manual <w:br w:type="page"/> followed by <w:pageBreakBefore/>
+    // or two consecutive page-break-only paragraphs) which produce blank pages in Word and docx-preview.
+    if (prevEndedWithPageBreak && hasBreakBefore) {
+      const pPr = getDirectChildren(el, "pPr")[0];
+      const pbb = pPr ? getDirectChildren(pPr, "pageBreakBefore")[0] : null;
+      if (pPr && pbb) pPr.removeChild(pbb);
+    }
+
+    if (empty && hasManualBreak) {
+      if (prevEndedWithPageBreak) {
         body.removeChild(el);
       } else {
-        // Tighten single spacer paragraph height so it doesn't waste vertical space
-        let pPr = getDirectChildren(el, "pPr")[0];
-        if (!pPr) {
-          pPr = doc.createElementNS(WORD_NS, "w:pPr");
-          el.insertBefore(pPr, el.firstChild);
-        }
-        const existingSp = getDirectChildren(pPr, "spacing")[0];
-        if (existingSp) pPr.removeChild(existingSp);
-        const sp = doc.createElementNS(WORD_NS, "w:spacing");
-        sp.setAttribute("w:before", "0");
-        sp.setAttribute("w:after", "40");
-        sp.setAttribute("w:line", "120");
-        sp.setAttribute("w:lineRule", "exact");
-        pPr.appendChild(sp);
+        prevEndedWithPageBreak = true;
+        prevWasEmptyP = false;
+      }
+      continue;
+    }
+
+    if (empty) {
+      if (prevWasEmptyP || prevEndedWithPageBreak) {
+        body.removeChild(el);
+      } else {
         prevWasEmptyP = true;
       }
-    } else {
-      prevWasEmptyP = false;
+      continue;
     }
+
+    prevWasEmptyP = false;
+    prevEndedWithPageBreak = hasManualBreak;
   }
 
-  // 2) Strip trailing empty paragraphs right before <w:sectPr> to avoid blank trailing pages.
+  // Strip trailing empty or page-break-only paragraphs right before <w:sectPr> to prevent blank trailing pages.
   // If the last content node before <w:sectPr> is a table, insert a single 1pt empty paragraph
   // (OOXML requires a paragraph after a table before sectPr, and 1pt prevents spilling to a blank page).
   const remainingChildren: Element[] = [];
@@ -975,7 +1071,7 @@ export async function populateOriginalDocx(
       sectPrEl = el;
       continue;
     }
-    if (isRemovableEmptyParagraph(el)) {
+    if (isEmptyParagraph(el)) {
       body.removeChild(el);
     } else {
       if (name === "tbl") {

@@ -135,10 +135,10 @@ export default async function HomePage() {
                 and get a ready-to-use report in minutes!
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
                 <Link
                   href="/register"
-                  className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-[#0B57D0] px-7 text-[15px] font-semibold text-white shadow-[0_6px_18px_rgba(11,87,208,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0846AA]"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#0B57D0] px-7 text-[15px] font-semibold text-white shadow-[0_6px_18px_rgba(11,87,208,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0846AA] sm:w-auto"
                 >
                   {/* Rocket Icon */}
                   <svg
@@ -154,7 +154,7 @@ export default async function HomePage() {
 
                 <a
                   href="#features"
-                  className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full border border-[#CBD5E1] bg-white px-7 text-[15px] font-semibold text-[#1E293B] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#94A3B8] hover:bg-slate-50"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-[#CBD5E1] bg-white px-7 text-[15px] font-semibold text-[#1E293B] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#94A3B8] hover:bg-slate-50 sm:w-auto"
                 >
                   <svg
                     className="h-3.5 w-3.5 text-[#0D5BE1]"
